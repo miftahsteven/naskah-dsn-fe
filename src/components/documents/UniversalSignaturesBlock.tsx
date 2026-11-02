@@ -8,13 +8,20 @@ interface UniversalSignaturesBlockProps {
 }
 
 export const UniversalSignaturesBlock: React.FC<UniversalSignaturesBlockProps> = ({ signers }) => {
-  if (!signers || signers.length === 0) {
+  // For Universal letter: Pak Abdul Wasik (Kepala Sekretariat) is an approver, not a signatory on the official letter
+  const activeSigners = (signers || []).filter(s => {
+    const lowerName = (s.name || "").toLowerCase();
+    const lowerTitle = (s.title || "").toLowerCase();
+    return !lowerName.includes("wasik") && !lowerTitle.includes("kepala sekretariat");
+  });
+
+  if (!activeSigners || activeSigners.length === 0) {
     return null;
   }
 
   // 1. Single Signer Layout (Right aligned under official header)
-  if (signers.length === 1) {
-    const s = signers[0];
+  if (activeSigners.length === 1) {
+    const s = activeSigners[0];
     const title = formatSignerTitle(s.title) || "Penandatangan 1,";
     return (
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "24px", pageBreakInside: "avoid" }}>
@@ -50,9 +57,9 @@ export const UniversalSignaturesBlock: React.FC<UniversalSignaturesBlockProps> =
   }
 
   // 2. Exactly 2 Signers Layout (Right-to-Left: Right = Penandatangan 1 under header; Left = Penandatangan 2)
-  if (signers.length === 2) {
-    const s1 = signers[0]; // Penandatangan 1 (Right under Header)
-    const s2 = signers[1]; // Penandatangan 2 (Left)
+  if (activeSigners.length === 2) {
+    const s1 = activeSigners[0]; // Penandatangan 1 (Right under Header)
+    const s2 = activeSigners[1]; // Penandatangan 2 (Left)
     const title1 = formatSignerTitle(s1.title) || "Penandatangan 1,";
     const title2 = formatSignerTitle(s2.title) || "Penandatangan 2,";
 
@@ -113,10 +120,10 @@ export const UniversalSignaturesBlock: React.FC<UniversalSignaturesBlockProps> =
   }
 
   // 3. Exactly 3 Signers Layout (Right-to-Left: Right=Penandatangan 1, Center=Penandatangan 2, Left=Penandatangan 3)
-  if (signers.length === 3) {
-    const s1 = signers[0]; // Penandatangan 1 (Right under Header)
-    const s2 = signers[1]; // Penandatangan 2 (Center)
-    const s3 = signers[2]; // Penandatangan 3 (Left)
+  if (activeSigners.length === 3) {
+    const s1 = activeSigners[0]; // Penandatangan 1 (Right under Header)
+    const s2 = activeSigners[1]; // Penandatangan 2 (Center)
+    const s3 = activeSigners[2]; // Penandatangan 3 (Left)
     const title1 = formatSignerTitle(s1.title) || "Penandatangan 1,";
     const title2 = formatSignerTitle(s2.title) || "Penandatangan 2,";
     const title3 = formatSignerTitle(s3.title) || "Penandatangan 3,";
@@ -204,9 +211,9 @@ export const UniversalSignaturesBlock: React.FC<UniversalSignaturesBlockProps> =
   // Row 0: Right = Penandatangan 1, Left = Penandatangan 2
   // Row 1: Right = Penandatangan 3, Left = Penandatangan 4
   const rows = [];
-  for (let i = 0; i < signers.length; i += 2) {
-    const sRight = signers[i];     // Penandatangan 1, 3, 5... (Right column)
-    const sLeft = signers[i + 1];  // Penandatangan 2, 4, 6... (Left column)
+  for (let i = 0; i < activeSigners.length; i += 2) {
+    const sRight = activeSigners[i];     // Penandatangan 1, 3, 5... (Right column)
+    const sLeft = activeSigners[i + 1];  // Penandatangan 2, 4, 6... (Left column)
     const isFirstRow = i === 0;
 
     const tRight = formatSignerTitle(sRight.title) || `Penandatangan ${i + 1},`;

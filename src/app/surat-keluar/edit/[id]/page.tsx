@@ -2082,7 +2082,18 @@ const EditTemplateLetterPage = () => {
       // 1. EDITOR MODE: Generate Full HTML content using standard layout
       const bodyHtml = editorRef.current?.innerHTML || "";
       // Only Penandatangan should be rendered in the document signature block
-      const signersOnly = penandatanganList.filter(s => s.userId);
+      // On SK-UNIVERSAL: Pak Abdul Wasik is Kepala Sekretariat / Approver, not a signatory on the official letter
+      const signersOnly = penandatanganList
+        .filter(s => s.userId)
+        .filter(step => {
+          if (selectedTemplate === "SK-UNIVERSAL" || selectedTemplate === "universal") {
+            const u = users.find(user => user.id === step.userId);
+            const isWasik = (u?.fullName || "").toLowerCase().includes("wasik") ||
+                            (u?.jobTitle || "").toLowerCase().includes("kepala sekretariat");
+            return !isWasik;
+          }
+          return true;
+        });
       const resolvedSteps: DocumentSignerItem[] = signersOnly.map((step, idx) => {
         const u = users.find(user => user.id === step.userId);
         return {
@@ -2785,21 +2796,31 @@ const EditTemplateLetterPage = () => {
 
                         {/* Signature workflow names visual display matching official DSN-MUI standard */}
                         {(() => {
-                          const signersForDisplay: DocumentSignerItem[] = penandatanganList.map((s, idx) => {
-                            const u = users.find(user => user.id === s.userId);
-                            if (u) {
+                          const signersForDisplay: DocumentSignerItem[] = penandatanganList
+                            .filter(s => {
+                              if (selectedTemplate === "SK-UNIVERSAL" || selectedTemplate === "universal") {
+                                const u = users.find(user => user.id === s.userId);
+                                const isWasik = (u?.fullName || "").toLowerCase().includes("wasik") ||
+                                                (u?.jobTitle || "").toLowerCase().includes("kepala sekretariat");
+                                return !isWasik;
+                              }
+                              return true;
+                            })
+                            .map((s, idx) => {
+                              const u = users.find(user => user.id === s.userId);
+                              if (u) {
+                                return {
+                                  name: u.fullName,
+                                  title: cleanJobTitle(u.jobTitle) || u.role?.name || "Pejabat Organisasi",
+                                  isPlaceholder: false
+                                };
+                              }
                               return {
-                                name: u.fullName,
-                                title: cleanJobTitle(u.jobTitle) || u.role?.name || "Pejabat Organisasi",
-                                isPlaceholder: false
+                                name: `(Pilih Penandatangan ${idx + 1})`,
+                                title: `Penandatangan ${idx + 1}`,
+                                isPlaceholder: true
                               };
-                            }
-                            return {
-                              name: `(Pilih Penandatangan ${idx + 1})`,
-                              title: `Penandatangan ${idx + 1}`,
-                              isPlaceholder: true
-                            };
-                          });
+                            });
 
                           return <UniversalSignaturesBlock signers={signersForDisplay} />;
                         })()}

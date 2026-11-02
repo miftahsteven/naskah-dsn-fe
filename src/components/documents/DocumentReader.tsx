@@ -452,10 +452,12 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
     // Parse metadata from HTML
     let templateVariables: any = {};
     let penandatanganSteps: any[] = [];
+    let metaData: any = {};
     const metaMatch = enhanced.match(/<script id="template-metadata" type="application\/json">\s*([\s\S]*?)\s*<\/script>/);
     if (metaMatch) {
       try {
         const meta = JSON.parse(metaMatch[1] || '{}');
+        metaData = meta;
         templateVariables = meta.templateVariables || {};
         penandatanganSteps = (meta.steps || []).filter((st: any) => st.role === 'PENANDATANGAN');
       } catch (e) {
@@ -463,16 +465,44 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
       }
     }
 
+    const isUniversal = Boolean(
+      metaData?.selectedTemplate === 'SK-UNIVERSAL' ||
+      metaData?.selectedTemplate === 'universal' ||
+      enhanced.includes('SK-UNIVERSAL') ||
+      enhanced.includes('universal-letter-editor-content')
+    );
+
+    // Closing index (Demikian / Wassalamu'alaikum): signatures are strictly located after the letter closing
+    const closingIndex = Math.min(
+      enhanced.toLowerCase().indexOf('wassalamu') !== -1 ? enhanced.toLowerCase().indexOf('wassalamu') : Infinity,
+      enhanced.toLowerCase().indexOf('demikian') !== -1 ? enhanced.toLowerCase().indexOf('demikian') : Infinity
+    );
+
     // 1. Inject QR code into matching signature boxes in letter HTML
     signatureRows.forEach((row, rowIndex) => {
       const qrDataUrl = signatureQrMap[row.id];
       if (!qrDataUrl) return;
 
+      const userLower = ((row.fullName || '') + ' ' + (row.jobTitle || '')).toLowerCase();
+      const isWasik = userLower.includes('wasik') || (row.jobTitle || '').toLowerCase().includes('kepala sekretariat');
+      const isExplicitApprover = metaData?.approverList?.some((a: any) => a.userId === row.userId);
+      const isPenandatanganInList = metaData?.penandatanganList && metaData.penandatanganList.length > 0
+        ? metaData.penandatanganList.some((p: any) => p.userId === row.userId)
+        : (penandatanganSteps.length > 0 ? penandatanganSteps.some((st: any) => st.userId === row.userId) : true);
+
+      // On SK-UNIVERSAL (and official outgoing letters): Pak Abdul Wasik is an approver, NOT a signer on the letter.
+      // His barcode and name must NOT appear on the letter.
+      if (isUniversal && (isWasik || isExplicitApprover || !isPenandatanganInList)) {
+        return;
+      }
+
       const signerIndex = penandatanganSteps.length > 0
         ? penandatanganSteps.findIndex((st: any) => st.userId === row.userId)
         : rowIndex;
 
-      const userLower = ((row.fullName || '') + ' ' + (row.jobTitle || '')).toLowerCase();
+      if (isUniversal && penandatanganSteps.length > 0 && signerIndex === -1) {
+        return;
+      }
       const isNameMatch = (userName: string, targetName: string) => {
         if (!userName || !targetName) return false;
         const cleanTokens = (str: string) => str
@@ -557,6 +587,8 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
             const closeSlice = prefix.slice(Math.max(0, prefix.length - 200));
 
             let score = 0;
+            // Signatures are strictly located after the letter closing (Demikian / Wassalamu'alaikum)
+            if (closingIndex !== Infinity && m.index < closingIndex) score -= 200;
             if (/Lampiran\s+[0-9I|IVX]+/i.test(prefix)) score -= 100;
             if (/Wakil\s*(?:Ketua|Sekretaris)\s*:/i.test(wideSlice)) score -= 100;
             if (/:\s*(<[^>]+>\s*)*$/.test(closeSlice) || /:\s*$/.test(prefix.trim())) score -= 100;
@@ -584,6 +616,11 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
       const qrImageHtml = `<div style="text-align:left; margin:4px 0 4px 0; line-height:1; display:block; position:relative; width:60px; height:60px;"><img src="${qrDataUrl}" alt="QR Signature" class="qr-signature-img" style="width:60px !important; height:60px !important; min-width:60px !important; min-height:60px !important; object-fit:contain !important; display:block !important; position:absolute; top:0; left:0; z-index:1;" /><img src="${BASE_URL}/images/logo-dsn.png" alt="Logo" style="width:16px !important; height:16px !important; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); z-index:2; background:#fff; border-radius:50%; padding:2px; object-fit:contain; border:1px solid #1F3F23;" /></div>`;
 
       if (bestMatch && bestMatch.score > 0) {
+        // Strict guard: signature match must NOT be located before letter closing
+        if (closingIndex !== Infinity && bestMatch.m.index < closingIndex) {
+          return;
+        }
+
         const matchIndex = bestMatch.m.index;
         const prefix = enhanced.substring(0, matchIndex);
 
@@ -626,12 +663,9 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
               const bSuffix = lastSlice.substring(lastBrMatch.index + lastBrMatch[0].length);
               const updatedSlice = bPrefix + qrImageHtml + bSuffix;
               enhanced = prefixBase + updatedSlice + suffix;
-            } else {
-              enhanced = realPrefix + qrImageHtml + suffix;
             }
-          } else {
-            enhanced = realPrefix + qrImageHtml + suffix;
           }
+          // Do not fallback to blind prepending before arbitrary paragraph text
         }
       } else {
         // Safe Role-based Fallback: Only inject if signer matches Ketua, Sekretaris, or Single
