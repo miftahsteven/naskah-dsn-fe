@@ -38,6 +38,7 @@ import { cn, getAssetUrl, cleanJobTitle, formatSignerTitle, buildSignaturesHtml,
 import SimpleRichEditor from "@/components/SimpleRichEditor";
 import UniversalLetterEditorToolbar, { cleanPastedHtmlAndText } from "@/components/documents/UniversalLetterEditorToolbar";
 import UniversalSignaturesBlock from "@/components/documents/UniversalSignaturesBlock";
+import ClassificationManagerModal from "@/components/documents/ClassificationManagerModal";
 import {
   renderPdfToImageUrls,
   generateAttachmentPagesHtml,
@@ -735,6 +736,18 @@ const CreateDocumentPage = () => {
   const [classifications, setClassifications] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [loadingMeta, setLoadingMeta] = useState(true);
+  const [showClassificationModal, setShowClassificationModal] = useState(false);
+
+  const refreshClassifications = async () => {
+    try {
+      const metaRes = await api.get("/documents/meta");
+      if (metaRes.data?.data?.classifications) {
+        setClassifications(metaRes.data.data.classifications);
+      }
+    } catch (err) {
+      console.error("Failed to refresh classifications:", err);
+    }
+  };
 
   // Mode Selection State
   const [creationMode, setCreationMode] = useState<"upload" | "template">("upload");
@@ -2770,7 +2783,17 @@ const CreateDocumentPage = () => {
 
                       {/* Classification */}
                       <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Klasifikasi</label>
+                        <div className="flex items-center justify-between ml-1">
+                          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Klasifikasi</label>
+                          <button
+                            type="button"
+                            onClick={() => setShowClassificationModal(true)}
+                            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <Plus size={12} />
+                            <span>Kelola Klasifikasi</span>
+                          </button>
+                        </div>
                         <div className="relative">
                           <select
                             required
@@ -3909,9 +3932,19 @@ const CreateDocumentPage = () => {
                           </div>
 
                           <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
-                              Klasifikasi <span className="text-red-500 font-bold ml-0.5">*</span>
-                            </label>
+                            <div className="flex items-center justify-between ml-1">
+                              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                Klasifikasi <span className="text-red-500 font-bold ml-0.5">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => setShowClassificationModal(true)}
+                                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                              >
+                                <Plus size={12} />
+                                <span>Kelola Klasifikasi</span>
+                              </button>
+                            </div>
                             <div className="relative">
                               <select
                                 required
@@ -4700,6 +4733,17 @@ const CreateDocumentPage = () => {
           )}
         </>
       )}
+
+      {/* Modal Kelola Klasifikasi Dokumen */}
+      <ClassificationManagerModal
+        isOpen={showClassificationModal}
+        onClose={() => setShowClassificationModal(false)}
+        onClassificationCreated={(newCls) => {
+          setClassificationId(newCls.id);
+          clearFieldError("classificationId");
+        }}
+        onClassificationsChanged={refreshClassifications}
+      />
     </div>
   );
 };

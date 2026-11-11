@@ -16,7 +16,12 @@ import {
   ChevronRight,
   QrCode,
   Shield,
-  Save
+  Save,
+  Layers,
+  Tag,
+  Trash2,
+  Plus,
+  FileText
 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -38,6 +43,77 @@ const SettingsPage = () => {
   const [savingConfig, setSavingConfig] = useState<boolean>(false);
   const [configSuccess, setConfigSuccess] = useState<string>("");
   const [configError, setConfigError] = useState<string>("");
+
+  // ── Master Klasifikasi Dokumen ──
+  const [classifications, setClassifications] = useState<any[]>([]);
+  const [loadingClassifications, setLoadingClassifications] = useState<boolean>(true);
+  const [newClassificationName, setNewClassificationName] = useState<string>("");
+  const [addingClassification, setAddingClassification] = useState<boolean>(false);
+  const [clsError, setClsError] = useState<string>("");
+  const [clsSuccess, setClsSuccess] = useState<string>("");
+  const [deletingClsId, setDeletingClsId] = useState<string | null>(null);
+
+  const fetchClassifications = async () => {
+    try {
+      setLoadingClassifications(true);
+      const res = await api.get("/documents/classifications");
+      if (res.data?.data) {
+        setClassifications(res.data.data);
+      }
+    } catch (err: any) {
+      console.error("Failed to fetch classifications:", err);
+    } finally {
+      setLoadingClassifications(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchClassifications();
+  }, []);
+
+  const handleAddClassification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newClassificationName.trim()) return;
+    try {
+      setAddingClassification(true);
+      setClsError("");
+      setClsSuccess("");
+      const res = await api.post("/documents/classifications", {
+        name: newClassificationName.trim(),
+      });
+      setClsSuccess(`Klasifikasi "${res.data?.data?.name}" berhasil ditambahkan.`);
+      setNewClassificationName("");
+      await fetchClassifications();
+      setTimeout(() => setClsSuccess(""), 4000);
+    } catch (err: any) {
+      setClsError(err.response?.data?.message || "Gagal menambahkan klasifikasi.");
+    } finally {
+      setAddingClassification(false);
+    }
+  };
+
+  const handleDeleteClassification = async (item: any) => {
+    const count = item._count?.documents || 0;
+    if (count > 0) {
+      alert(`Klasifikasi "${item.name}" tidak dapat dihapus karena sedang digunakan oleh ${count} dokumen.`);
+      return;
+    }
+    if (!confirm(`Apakah Anda yakin ingin menghapus klasifikasi "${item.name}"?`)) return;
+
+    try {
+      setDeletingClsId(item.id);
+      setClsError("");
+      setClsSuccess("");
+      await api.delete(`/documents/classifications/${item.id}`);
+      setClsSuccess(`Klasifikasi "${item.name}" berhasil dihapus.`);
+      await fetchClassifications();
+      setTimeout(() => setClsSuccess(""), 4000);
+    } catch (err: any) {
+      setClsError(err.response?.data?.message || "Gagal menghapus klasifikasi.");
+    } finally {
+      setDeletingClsId(null);
+    }
+  };
 
   useEffect(() => {
     const fetchMobile2FAConfig = async () => {
@@ -444,6 +520,145 @@ const SettingsPage = () => {
                    </button>
                 </div>
               )}
+           </div>
+
+           {/* ── MASTER KLASIFIKASI SURAT & DOKUMEN ── */}
+           <div className="bg-white dark:bg-slate-900 rounded-[24px] sm:rounded-[32px] border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
+              <div className="flex items-start justify-between gap-4">
+                 <div className="flex items-start gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 mt-0.5">
+                       <Layers size={22} />
+                    </div>
+                    <div>
+                       <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Master Klasifikasi Dokumen & Surat</h3>
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                             Data Persuratan
+                          </span>
+                       </div>
+                       <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 leading-relaxed">
+                          Kelola opsi pilihan klasifikasi surat keluar/masuk (seperti Bidang Fatwa, Bidang Layanan, Kebendaharaan, dll) tanpa perlu mengubah codingan.
+                       </p>
+                    </div>
+                 </div>
+              </div>
+
+              {clsError && (
+                <div className="p-4 rounded-xl bg-red-50 text-red-600 text-xs font-bold border border-red-100 flex items-center gap-2">
+                   <AlertCircle size={16} className="shrink-0" />
+                   <span>{clsError}</span>
+                </div>
+              )}
+
+              {clsSuccess && (
+                <div className="p-4 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 flex items-center gap-2">
+                   <CheckCircle2 size={16} className="shrink-0" />
+                   <span>{clsSuccess}</span>
+                </div>
+              )}
+
+              {/* Form Tambah Klasifikasi */}
+              <form onSubmit={handleAddClassification} className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-3">
+                 <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
+                    Tambah Klasifikasi Baru
+                 </label>
+                 <div className="flex flex-col sm:flex-row gap-2.5">
+                    <div className="relative flex-1">
+                       <Tag size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                       <input
+                          type="text"
+                          placeholder="Masukkan nama klasifikasi (contoh: Kebendaharaan, Kerja Sama, dll.)"
+                          value={newClassificationName}
+                          onChange={(e) => setNewClassificationName(e.target.value)}
+                          disabled={addingClassification}
+                          className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+                       />
+                    </div>
+                    <button
+                       type="submit"
+                       disabled={addingClassification || !newClassificationName.trim()}
+                       className="px-5 py-2.5 bg-primary text-white font-semibold text-sm rounded-xl hover:bg-primary/95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all shrink-0 shadow-sm shadow-primary/20 cursor-pointer"
+                    >
+                       {addingClassification ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                       <span>Tambah Klasifikasi</span>
+                    </button>
+                 </div>
+              </form>
+
+              {/* Daftar Klasifikasi */}
+              <div className="space-y-2">
+                 <div className="flex items-center justify-between px-1">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                       Daftar Klasifikasi Aktif ({classifications.length})
+                    </span>
+                    {loadingClassifications && <Loader2 size={14} className="animate-spin text-slate-400" />}
+                 </div>
+
+                 {loadingClassifications && classifications.length === 0 ? (
+                    <div className="py-8 flex flex-col items-center justify-center text-slate-400 gap-2">
+                       <Loader2 size={24} className="animate-spin" />
+                       <p className="text-xs">Memuat data klasifikasi...</p>
+                    </div>
+                 ) : classifications.length === 0 ? (
+                    <div className="py-8 text-center text-slate-400 text-xs">
+                       Belum ada klasifikasi surat.
+                    </div>
+                 ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                       {classifications.map((item) => {
+                          const docCount = item._count?.documents || 0;
+                          const isDeleting = deletingClsId === item.id;
+
+                          return (
+                             <div
+                                key={item.id}
+                                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50 hover:bg-slate-100/60 dark:hover:bg-slate-800/80 transition-all group"
+                             >
+                                <div className="min-w-0 flex-1 pr-2">
+                                   <div className="flex items-center gap-2">
+                                      <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                                         {item.name}
+                                      </span>
+                                   </div>
+                                   <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-1">
+                                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300">
+                                         {item.level}
+                                      </span>
+                                      <span className="flex items-center gap-1">
+                                         <FileText size={11} />
+                                         {docCount > 0 ? `${docCount} surat` : "0 surat"}
+                                      </span>
+                                   </div>
+                                </div>
+
+                                <button
+                                   type="button"
+                                   onClick={() => handleDeleteClassification(item)}
+                                   disabled={isDeleting || docCount > 0}
+                                   title={
+                                      docCount > 0
+                                         ? `Digunakan oleh ${docCount} dokumen, tidak dapat dihapus`
+                                         : "Hapus klasifikasi"
+                                   }
+                                   className={cn(
+                                      "p-2 rounded-xl transition-all cursor-pointer",
+                                      docCount > 0
+                                         ? "text-slate-300 dark:text-slate-700 cursor-not-allowed"
+                                         : "text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                                   )}
+                                >
+                                   {isDeleting ? (
+                                      <Loader2 size={16} className="animate-spin text-red-500" />
+                                   ) : (
+                                      <Trash2 size={16} />
+                                   )}
+                                </button>
+                             </div>
+                          );
+                       })}
+                    </div>
+                 )}
+              </div>
            </div>
 
            {/* Password Section */}
