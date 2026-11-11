@@ -750,6 +750,14 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
           width: 60px !important;
           height: 60px !important;
         }
+        /* Signature table spacing */
+        table[style*="margin-top: 14px"],
+        table[style*="margin-top: 15px"],
+        table[style*="margin-top: 24px"],
+        table[style*="margin-top: 30px"] {
+          margin-top: 4px !important;
+          page-break-inside: avoid !important;
+        }
         /* Master Print Layout Table */
         table.master-page-table {
           width: 100% !important;
@@ -764,7 +772,7 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
           vertical-align: top !important;
         }
         table.master-page-table > tfoot > tr > td {
-          height: 20mm !important;
+          height: 10mm !important;
           padding: 0 !important;
           border: none !important;
         }
@@ -1146,7 +1154,7 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
             <tfoot>
               <tr>
                 <td>
-                  <div style="height: 20mm;"></div>
+                  <div style="height: 10mm;"></div>
                 </td>
               </tr>
             </tfoot>

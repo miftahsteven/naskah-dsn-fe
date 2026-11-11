@@ -814,6 +814,7 @@ const CreateDocumentPage = () => {
   const [tujuanSurat, setTujuanSurat] = useState("Pimpinan / Anggota Organisasi");
   const [tempatTujuan, setTempatTujuan] = useState("Tempat");
   const [dokumenPendukung, setDokumenPendukung] = useState<File | null>(null);
+  const evidenceFileInputRef = useRef<HTMLInputElement>(null);
   const [attachmentPages, setAttachmentPages] = useState<AttachmentImage[]>([]);
   const [loadingAttachmentPreview, setLoadingAttachmentPreview] = useState(false);
   const [catatan, setCatatan] = useState("");
@@ -4097,64 +4098,86 @@ const CreateDocumentPage = () => {
                             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
                               Dokumen Pendukung <span className="text-slate-400 font-normal lowercase">(hanya PDF, upload opsional)</span>
                             </label>
-                            <div className={cn(
-                              "border border-dashed rounded-2xl p-4 flex flex-col items-center justify-center transition-all cursor-pointer relative h-[162px]",
-                              dokumenPendukung ? "border-primary/50 bg-primary/5" : "border-slate-200 dark:border-slate-800 hover:border-primary/20"
-                            )}>
-                              <input
-                                type="file"
-                                className="absolute inset-0 opacity-0 cursor-pointer"
-                                accept=".pdf,application/pdf"
-                                onChange={(e) => {
-                                  if (e.target.files && e.target.files[0]) {
-                                    const file = e.target.files[0];
-                                    const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-                                    if (!isPdf) {
-                                      alert('Dokumen pendukung wajib berupa berkas PDF. Format selain PDF tidak diperbolehkan.');
-                                      e.target.value = '';
-                                      return;
-                                    }
-                                    if (file.size > 10 * 1024 * 1024) {
-                                      alert('Ukuran berkas PDF maksimal 10MB.');
-                                      e.target.value = '';
-                                      return;
-                                    }
-                                    setDokumenPendukung(file);
+                            <input
+                              ref={evidenceFileInputRef}
+                              type="file"
+                              className="hidden"
+                              accept=".pdf,application/pdf"
+                              onChange={(e) => {
+                                if (e.target.files && e.target.files[0]) {
+                                  const file = e.target.files[0];
+                                  const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+                                  if (!isPdf) {
+                                    alert('Dokumen pendukung wajib berupa berkas PDF. Format selain PDF tidak diperbolehkan.');
+                                    e.target.value = '';
+                                    return;
                                   }
-                                }}
-                              />
-                              {dokumenPendukung ? (
-                                <div className="flex flex-col items-center text-center animate-in zoom-in duration-200">
-                                  <Check className="text-primary mb-1" size={20} />
-                                  <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[200px] truncate">{dokumenPendukung.name}</p>
-                                  <p className="text-[10px] text-slate-400">
-                                    {(dokumenPendukung.size / 1024 / 1024).toFixed(2)} MB • Berkas PDF
-                                    {loadingAttachmentPreview
-                                      ? " (Memproses pratinjau...)"
-                                      : attachmentPages[0]?.images.length
-                                      ? ` (${attachmentPages[0].images.length} Halaman)`
-                                      : ""}
-                                  </p>
-                                  <p className="text-[9px] text-emerald-600 font-semibold mt-0.5">✓ Tampil di preview sistem & disertakan saat cetak/unduh</p>
+                                  if (file.size > 10 * 1024 * 1024) {
+                                    alert('Ukuran berkas PDF maksimal 10MB.');
+                                    e.target.value = '';
+                                    return;
+                                  }
+                                  setDokumenPendukung(file);
+                                }
+                              }}
+                            />
+                            {dokumenPendukung ? (
+                              <div className="border border-primary/50 bg-primary/5 rounded-2xl p-4 flex flex-col items-center justify-center text-center animate-in zoom-in duration-200 min-h-[162px]">
+                                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-1.5">
+                                  <Check size={20} />
+                                </div>
+                                <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[280px] truncate" title={dokumenPendukung.name}>
+                                  {dokumenPendukung.name}
+                                </p>
+                                <p className="text-[10px] text-slate-500 mt-0.5">
+                                  {(dokumenPendukung.size / 1024 / 1024).toFixed(2)} MB • Berkas PDF
+                                  {loadingAttachmentPreview
+                                    ? " (Memproses pratinjau...)"
+                                    : attachmentPages[0]?.images.length
+                                    ? ` (${attachmentPages[0].images.length} Halaman)`
+                                    : ""}
+                                </p>
+                                <p className="text-[9px] text-emerald-600 font-semibold mt-0.5">
+                                  ✓ Tampil di preview sistem & disertakan saat cetak/unduh
+                                </p>
+                                <div className="flex items-center gap-2 mt-3">
                                   <button
                                     type="button"
-                                    onClick={() => setDokumenPendukung(null)}
-                                    className="mt-2 px-3 py-1 bg-red-100 text-red-600 rounded-lg text-xs font-bold hover:bg-red-200 transition-colors"
+                                    onClick={() => evidenceFileInputRef.current?.click()}
+                                    className="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
                                   >
-                                    Hapus File
+                                    <RefreshCw size={12} />
+                                    <span>Ganti File</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDokumenPendukung(null);
+                                      setAttachmentPages([]);
+                                      if (evidenceFileInputRef.current) {
+                                        evidenceFileInputRef.current.value = "";
+                                      }
+                                    }}
+                                    className="px-3 py-1.5 bg-red-100 dark:bg-red-950/40 hover:bg-red-200 text-red-600 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
+                                  >
+                                    <Trash2 size={12} />
+                                    <span>Hapus File</span>
                                   </button>
                                 </div>
-                              ) : (
-                                <div className="flex flex-col items-center text-center">
-                                  <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-2">
-                                    <Upload className="text-slate-400" size={18} />
-                                  </div>
-                                  <p className="text-xs font-bold text-slate-800 dark:text-white">Pilih Lampiran Pendukung (PDF)</p>
-                                  <p className="text-[10px] text-slate-400 mt-1">Hanya Berkas PDF (Maks 10MB)</p>
-                                  <p className="text-[9px] text-emerald-600 font-medium mt-0.5">Tampil langsung di pratinjau & disertakan saat cetak/unduh</p>
+                              </div>
+                            ) : (
+                              <div
+                                onClick={() => evidenceFileInputRef.current?.click()}
+                                className="border border-dashed border-slate-200 dark:border-slate-800 hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-850/50 rounded-2xl p-4 flex flex-col items-center justify-center text-center transition-all cursor-pointer min-h-[162px]"
+                              >
+                                <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-2">
+                                  <Upload className="text-slate-400" size={18} />
                                 </div>
-                              )}
-                            </div>
+                                <p className="text-xs font-bold text-slate-800 dark:text-white">Pilih Lampiran Pendukung (PDF)</p>
+                                <p className="text-[10px] text-slate-400 mt-1">Hanya Berkas PDF (Maks 10MB)</p>
+                                <p className="text-[9px] text-emerald-600 font-medium mt-0.5">Tampil langsung di pratinjau & disertakan saat cetak/unduh</p>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

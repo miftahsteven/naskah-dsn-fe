@@ -808,6 +808,8 @@ const EditTemplateLetterPage = () => {
   const [catatan, setCatatan] = useState("");
   const [dokumenPendukung, setDokumenPendukung] = useState<File | null>(null);
   const [existingEvidenceFiles, setExistingEvidenceFiles] = useState<any[]>([]);
+  const [deletedEvidenceFileIds, setDeletedEvidenceFileIds] = useState<string[]>([]);
+  const evidenceFileInputRef = useRef<HTMLInputElement>(null);
   const [attachmentPages, setAttachmentPages] = useState<AttachmentImage[]>([]);
   const [loadingAttachmentPreview, setLoadingAttachmentPreview] = useState(false);
 
@@ -2447,8 +2449,23 @@ const EditTemplateLetterPage = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      // 1b. Upload new supporting document if provided
+      // 1b. Handle Evidence Files (Replace, Delete, or Upload)
       if (dokumenPendukung) {
+        // User uploaded a replacement or new attachment:
+        // Delete all old existing evidence files first so old files are completely replaced
+        const toDeleteIds = Array.from(new Set([
+          ...deletedEvidenceFileIds,
+          ...existingEvidenceFiles.map((f: any) => f.id).filter(Boolean)
+        ]));
+        for (const fileId of toDeleteIds) {
+          try {
+            await api.delete(`/documents/${params.id}/evidence/files/${fileId}`);
+          } catch (delErr) {
+            console.warn(`Failed to delete old evidence file ${fileId}:`, delErr);
+          }
+        }
+
+        // Upload the new evidence file
         const evidenceFormData = new FormData();
         evidenceFormData.append("file", dokumenPendukung);
         try {
@@ -2457,6 +2474,15 @@ const EditTemplateLetterPage = () => {
           });
         } catch (evErr) {
           console.warn("Evidence upload fallback warning:", evErr);
+        }
+      } else if (deletedEvidenceFileIds.length > 0) {
+        // User deleted old evidence files without uploading a replacement
+        for (const fileId of deletedEvidenceFileIds) {
+          try {
+            await api.delete(`/documents/${params.id}/evidence/files/${fileId}`);
+          } catch (delErr) {
+            console.warn(`Failed to delete evidence file ${fileId}:`, delErr);
+          }
         }
       }
 
@@ -3602,82 +3628,156 @@ const EditTemplateLetterPage = () => {
                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
                         Dokumen Pendukung <span className="text-slate-400 font-normal lowercase">(hanya PDF, upload opsional)</span>
                       </label>
-                      <div className={cn(
-                        "border border-dashed rounded-2xl p-4 flex flex-col items-center justify-center transition-all cursor-pointer relative h-[162px]",
-                        dokumenPendukung ? "border-primary/50 bg-primary/5" : "border-slate-200 dark:border-slate-800 hover:border-primary/20"
-                      )}>
-                        <input
-                          type="file"
-                          className="absolute inset-0 opacity-0 cursor-pointer"
-                          accept=".pdf,application/pdf"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files[0]) {
-                              const file = e.target.files[0];
-                              const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
-                              if (!isPdf) {
-                                alert('Dokumen pendukung wajib berupa berkas PDF. Format selain PDF tidak diperbolehkan.');
-                                e.target.value = '';
-                                return;
-                              }
-                              if (file.size > 10 * 1024 * 1024) {
-                                alert('Ukuran berkas PDF maksimal 10MB.');
-                                e.target.value = '';
-                                return;
-                              }
-                              setDokumenPendukung(file);
+                      <input
+                        ref={evidenceFileInputRef}
+                        type="file"
+                        className="hidden"
+                        accept=".pdf,application/pdf"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files[0]) {
+                            const file = e.target.files[0];
+                            const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+                            if (!isPdf) {
+                              alert('Dokumen pendukung wajib berupa berkas PDF. Format selain PDF tidak diperbolehkan.');
+                              e.target.value = '';
+                              return;
                             }
-                          }}
-                        />
-                        {dokumenPendukung ? (
-                          <div className="flex flex-col items-center text-center animate-in zoom-in duration-200">
-                            <Check className="text-primary mb-1" size={20} />
-                            <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[200px] truncate">{dokumenPendukung.name}</p>
-                            <p className="text-[10px] text-slate-400">
-                              {(dokumenPendukung.size / 1024 / 1024).toFixed(2)} MB • Berkas PDF
-                              {loadingAttachmentPreview
-                                ? " (Memproses pratinjau...)"
-                                : attachmentPages[0]?.images.length
-                                ? ` (${attachmentPages[0].images.length} Halaman)`
-                                : ""}
-                            </p>
-                            <p className="text-[9px] text-emerald-600 font-semibold mt-0.5">✓ Tampil di preview sistem & disertakan saat cetak/unduh</p>
+                            if (file.size > 10 * 1024 * 1024) {
+                              alert('Ukuran berkas PDF maksimal 10MB.');
+                              e.target.value = '';
+                              return;
+                            }
+                            setDokumenPendukung(file);
+                          }
+                        }}
+                      />
+                      {dokumenPendukung ? (
+                        <div className="border border-primary/50 bg-primary/5 rounded-2xl p-4 flex flex-col items-center justify-center text-center animate-in zoom-in duration-200 min-h-[162px]">
+                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-1.5">
+                            <Check size={20} />
+                          </div>
+                          <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[280px] truncate" title={dokumenPendukung.name}>
+                            {dokumenPendukung.name}
+                          </p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            {(dokumenPendukung.size / 1024 / 1024).toFixed(2)} MB • Berkas PDF Pengganti
+                            {loadingAttachmentPreview
+                              ? " (Memproses pratinjau...)"
+                              : attachmentPages[0]?.images.length
+                              ? ` (${attachmentPages[0].images.length} Halaman)`
+                              : ""}
+                          </p>
+                          <p className="text-[9px] text-emerald-600 font-semibold mt-0.5">
+                            ✓ Berkas baru siap menggantikan lampiran lama & tampil di preview
+                          </p>
+                          <div className="flex items-center gap-2 mt-3">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDokumenPendukung(null);
-                              }}
-                              className="mt-2 px-3 py-1 bg-red-100 dark:bg-red-950/40 text-red-600 rounded-lg text-xs font-bold hover:bg-red-200 transition-colors"
+                              onClick={() => evidenceFileInputRef.current?.click()}
+                              className="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
                             >
-                              Batal Ganti File
+                              <RefreshCw size={12} />
+                              <span>Ganti File Lain</span>
+                            </button>
+                            {existingEvidenceFiles.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDokumenPendukung(null);
+                                  if (evidenceFileInputRef.current) evidenceFileInputRef.current.value = "";
+                                }}
+                                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors"
+                              >
+                                Batal Ganti
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (existingEvidenceFiles.length > 0) {
+                                  const ids = existingEvidenceFiles.map((f: any) => f.id).filter(Boolean);
+                                  setDeletedEvidenceFileIds(prev => [...prev, ...ids]);
+                                  setExistingEvidenceFiles([]);
+                                }
+                                setDokumenPendukung(null);
+                                setAttachmentPages([]);
+                                if (evidenceFileInputRef.current) evidenceFileInputRef.current.value = "";
+                              }}
+                              className="px-3 py-1.5 bg-red-100 dark:bg-red-950/40 hover:bg-red-200 text-red-600 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
+                            >
+                              <Trash2 size={12} />
+                              <span>Hapus Lampiran</span>
                             </button>
                           </div>
-                        ) : existingEvidenceFiles && existingEvidenceFiles.length > 0 ? (
-                          <div className="flex flex-col items-center text-center">
-                            <FileCheck className="text-primary/70 mb-1" size={24} />
-                            <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[200px] truncate">
-                              {existingEvidenceFiles[0].name || existingEvidenceFiles[0].fileName}
-                            </p>
-                            <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">
-                              Tersimpan
-                              {loadingAttachmentPreview
-                                ? " (Memuat pratinjau...)"
-                                : attachmentPages[0]?.images.length
-                                ? ` (${attachmentPages[0].images.length} Halaman Lampiran)`
-                                : ""}
-                            </p>
-                            <p className="text-[9px] text-emerald-600 font-medium">✓ Tampil di preview sistem & disertakan saat cetak/unduh</p>
-                            <span className="text-[9px] text-slate-400 underline mt-1">Klik untuk unggah berkas pengganti</span>
+                        </div>
+                      ) : existingEvidenceFiles && existingEvidenceFiles.length > 0 ? (
+                        <div className="border border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/20 rounded-2xl p-4 flex flex-col items-center justify-center text-center animate-in fade-in duration-200 min-h-[162px]">
+                          <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mb-1.5">
+                            <FileCheck size={20} />
                           </div>
-                        ) : (
-                          <div className="flex flex-col items-center text-center">
-                            <Upload className="text-slate-400 mb-1" size={20} />
-                            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Unggah Berkas Pendukung (PDF)</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5">Hanya Berkas PDF (Maks 10MB)</p>
-                            <p className="text-[9px] text-emerald-600 font-medium mt-1">Tampil langsung di pratinjau & disertakan saat cetak/unduh</p>
+                          <p className="text-xs font-bold text-slate-800 dark:text-white max-w-[280px] truncate" title={existingEvidenceFiles[0].name || existingEvidenceFiles[0].fileName}>
+                            {existingEvidenceFiles[0].name || existingEvidenceFiles[0].fileName}
+                          </p>
+                          <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
+                            Tersimpan di Dokumen
+                            {loadingAttachmentPreview
+                              ? " (Memuat pratinjau...)"
+                              : attachmentPages[0]?.images.length
+                              ? ` (${attachmentPages[0].images.length} Halaman Lampiran)`
+                              : ""}
+                          </p>
+                          <p className="text-[9px] text-slate-500 dark:text-slate-400 font-medium">
+                            ✓ Tampil di bagian bawah dokumen & disertakan saat cetak/unduh
+                          </p>
+                          <div className="flex items-center gap-2 mt-3">
+                            <button
+                              type="button"
+                              onClick={() => evidenceFileInputRef.current?.click()}
+                              className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
+                            >
+                              <RefreshCw size={12} />
+                              <span>Unggah Berkas Pengganti</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm("Apakah Anda yakin ingin menghapus berkas dokumen pendukung (lampiran) ini?")) {
+                                  const ids = existingEvidenceFiles.map((f: any) => f.id).filter(Boolean);
+                                  setDeletedEvidenceFileIds(prev => [...prev, ...ids]);
+                                  setExistingEvidenceFiles([]);
+                                  setAttachmentPages([]);
+                                  if (evidenceFileInputRef.current) evidenceFileInputRef.current.value = "";
+                                }
+                              }}
+                              className="px-3 py-1.5 bg-red-100 dark:bg-red-950/40 hover:bg-red-200 text-red-600 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors"
+                            >
+                              <Trash2 size={12} />
+                              <span>Hapus Lampiran</span>
+                            </button>
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => evidenceFileInputRef.current?.click()}
+                          className="border border-dashed border-slate-200 dark:border-slate-800 hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-850/50 rounded-2xl p-4 flex flex-col items-center justify-center text-center transition-all cursor-pointer min-h-[162px]"
+                        >
+                          <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center mb-1.5">
+                            <Upload size={20} />
+                          </div>
+                          <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                            Unggah Berkas Pendukung (PDF)
+                          </p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">Hanya Berkas PDF (Maks 10MB)</p>
+                          <p className="text-[9px] text-emerald-600 font-medium mt-1">
+                            Tampil langsung di pratinjau & disertakan di bagian bawah saat cetak/unduh
+                          </p>
+                          {deletedEvidenceFileIds.length > 0 && (
+                            <span className="text-[9px] text-amber-600 font-semibold mt-1">
+                              (Lampiran sebelumnya telah dihapus, klik untuk unggah baru)
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

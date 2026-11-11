@@ -381,7 +381,7 @@ export function openPrintWindow(htmlText: string, fileName: string, attachmentHt
     @page {
       size: A4;
       margin-top: 10mm !important;
-      margin-bottom: 12mm !important;
+      margin-bottom: 8mm !important;
       margin-left: 10mm !important;
       margin-right: 10mm !important;
     }
@@ -435,7 +435,7 @@ export function openPrintWindow(htmlText: string, fileName: string, attachmentHt
       vertical-align: top !important;
     }
     table.master-page-table > tfoot > tr > td {
-      height: 20mm !important;
+      height: 10mm !important;
       padding: 0 !important;
       border: none !important;
     }
@@ -612,6 +612,14 @@ export function openPrintWindow(htmlText: string, fileName: string, attachmentHt
       display: inline-block !important;
       object-fit: contain !important;
     }
+    /* Signature table spacing */
+    table[style*="margin-top: 14px"],
+    table[style*="margin-top: 15px"],
+    table[style*="margin-top: 24px"],
+    table[style*="margin-top: 30px"] {
+      margin-top: 4px !important;
+      page-break-inside: avoid !important;
+    }
     div[style*="width: 60px"][style*="height: 60px"],
     div[style*="width: 70px"][style*="height: 70px"] {
       margin: 2px 0 2px 0 !important;
@@ -643,7 +651,7 @@ export function openPrintWindow(htmlText: string, fileName: string, attachmentHt
     <tfoot>
       <tr>
         <td>
-          <div style="height: 20mm;"></div>
+          <div style="height: 10mm;"></div>
         </td>
       </tr>
     </tfoot>

@@ -200,7 +200,7 @@ export function buildSignaturesHtml(signers: DocumentSignerItem[]): string {
     const s = signers[0];
     const title = formatSignerTitle(s.title) || "Penandatangan 1,";
     return `
-      <table style="width: 100%; border-collapse: collapse; margin-top: 24px; page-break-inside: avoid;">
+      <table style="width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid;">
         <tbody>
           <tr>
             <td style="width: 50%;"></td>
@@ -227,7 +227,7 @@ export function buildSignaturesHtml(signers: DocumentSignerItem[]): string {
     const title2 = formatSignerTitle(s2.title) || "Penandatangan 2,";
 
     return `
-      <table style="width: 100%; border-collapse: collapse; margin-top: 24px; page-break-inside: avoid;">
+      <table style="width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid;">
         <tbody>
           <tr>
             <td style="width: 48%; vertical-align: top; padding: 0; text-align: left;">
@@ -264,7 +264,7 @@ export function buildSignaturesHtml(signers: DocumentSignerItem[]): string {
     const title3 = formatSignerTitle(s3.title) || "Penandatangan 3,";
 
     return `
-      <table style="width: 100%; border-collapse: collapse; margin-top: 24px; page-break-inside: avoid;">
+      <table style="width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid;">
         <tbody>
           <tr>
             <td style="width: 33%; vertical-align: top; padding: 0; text-align: left;">
@@ -343,7 +343,7 @@ export function buildSignaturesHtml(signers: DocumentSignerItem[]): string {
   }
 
   return `
-    <table style="width: 100%; border-collapse: collapse; margin-top: 24px; page-break-inside: avoid;">
+    <table style="width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid;">
       <tbody>
         ${rowsHtml}
       </tbody>
