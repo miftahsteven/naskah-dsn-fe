@@ -1260,6 +1260,12 @@ const EditTemplateLetterPage = () => {
     if (selectedTemplateObj.variables?.some((v: any) => v.key === "perihal")) {
       setVar("perihal", perihal);
     }
+    if (
+      selectedTemplate === "U-0000-WAWANCARA-DPS" &&
+      selectedTemplateObj.variables?.some((v: any) => v.key === "tujuanSurat")
+    ) {
+      setVar("tujuanSurat", tujuanSurat);
+    }
     if (selectedTemplateObj.variables?.some((v: any) => v.key === "lampiran")) {
       setVar("lampiran", lampiran || "—");
     }
@@ -1903,6 +1909,7 @@ const EditTemplateLetterPage = () => {
     selectedTemplateObj,
     generatedDocNumber,
     perihal,
+    tujuanSurat,
     lampiran,
     tempatDibuat,
     tanggalMasehi,
@@ -3817,6 +3824,9 @@ const EditTemplateLetterPage = () => {
                     {selectedTemplateObj.variables
                       .filter((v: any) => {
                         if (["nomorSurat", "perihal", "lampiran", "tempatDibuat", "tanggalSurat", "tanggalMasehi", "tanggalHijriah", "showAgendaDetail", "lampiranDisplay", "namaPenandatangan", "jabatanPenandatangan"].includes(v.key)) {
+                          return false;
+                        }
+                        if (selectedTemplate === "U-0000-WAWANCARA-DPS" && v.key === "tujuanSurat") {
                           return false;
                         }
                         if (v.key === "agendaDetail" && templateVariables.showAgendaDetail !== "block") {

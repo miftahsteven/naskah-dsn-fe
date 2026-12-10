@@ -1093,6 +1093,9 @@ const CreateDocumentPage = () => {
       } else if (selectedTemplate === "U-0731-TAGIHAN-IURAN") {
         setPerihal("Iuran Bulanan");
         setLampiran("1 (satu) kuitansi");
+      } else if (selectedTemplate === "U-0000-WAWANCARA-DPS") {
+        setPerihal("");
+        setTujuanSurat("");
       } else if (selectedTemplate === "KWITANSI-KEUANGAN") {
         setPerihal("Kwitansi Pembayaran");
         setTitle("Kwitansi Pembayaran");
@@ -1142,6 +1145,12 @@ const CreateDocumentPage = () => {
     }
     if (selectedTemplateObj.variables?.some((v: any) => v.key === "perihal")) {
       setVar("perihal", perihal);
+    }
+    if (
+      selectedTemplate === "U-0000-WAWANCARA-DPS" &&
+      selectedTemplateObj.variables?.some((v: any) => v.key === "tujuanSurat")
+    ) {
+      setVar("tujuanSurat", tujuanSurat);
     }
     if (selectedTemplateObj.variables?.some((v: any) => v.key === "lampiran")) {
       setVar("lampiran", lampiran || "—");
@@ -1786,6 +1795,7 @@ const CreateDocumentPage = () => {
     selectedTemplateObj,
     generatedDocNumber,
     perihal,
+    tujuanSurat,
     lampiran,
     tempatDibuat,
     tanggalMasehi,
@@ -4227,6 +4237,9 @@ const CreateDocumentPage = () => {
                           {selectedTemplateObj.variables
                             .filter((v: any) => {
                               if (["nomorSurat", "perihal", "lampiran", "tempatDibuat", "tanggalSurat", "tanggalMasehi", "tanggalHijriah", "showAgendaDetail", "lampiranDisplay", "namaPenandatangan", "jabatanPenandatangan"].includes(v.key)) {
+                                return false;
+                              }
+                              if (selectedTemplate === "U-0000-WAWANCARA-DPS" && v.key === "tujuanSurat") {
                                 return false;
                               }
                               if (v.key === "agendaDetail" && templateVariables.showAgendaDetail !== "block") {
