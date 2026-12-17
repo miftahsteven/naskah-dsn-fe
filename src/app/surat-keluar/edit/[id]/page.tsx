@@ -35,6 +35,7 @@ import SimpleRichEditor from "@/components/SimpleRichEditor";
 import UniversalLetterEditorToolbar, { cleanPastedHtmlAndText } from "@/components/documents/UniversalLetterEditorToolbar";
 import UniversalSignaturesBlock from "@/components/documents/UniversalSignaturesBlock";
 import ClassificationManagerModal from "@/components/documents/ClassificationManagerModal";
+import TilakaSignToggle from "@/components/documents/TilakaSignToggle";
 import {
   renderPdfToImageUrls,
   loadEvidencePdfImages,
@@ -890,6 +891,8 @@ const EditTemplateLetterPage = () => {
   const [pemparafList, setPemparafList] = useState<{ userId: string; status?: string }[]>([]);
   const [approverList, setApproverList] = useState<{ userId: string; status?: string }[]>([]);
   const [penandatanganList, setPenandatanganList] = useState<{ userId: string; status?: string }[]>([{ userId: "" }]);
+  // Saklar per surat: penandatangan memakai Tilaka E-Sign (disimpan di metadata surat)
+  const [useTilakaSign, setUseTilakaSign] = useState<boolean>(false);
 
   // Workflow Helper Handlers
   const handleAddPemparaf = () => setPemparafList(prev => [...prev, { userId: "", status: "WAITING" }]);
@@ -1082,6 +1085,7 @@ const EditTemplateLetterPage = () => {
                 if (meta.documentNumber) setGeneratedDocNumber(meta.documentNumber);
                 if (meta.tujuanSurat) setTujuanSurat(meta.tujuanSurat);
                 if (meta.tempatTujuan) setTempatTujuan(meta.tempatTujuan);
+                setUseTilakaSign(meta.useTilakaSign === true);
 
                 if (meta.templateVariables && typeof meta.templateVariables === "object") {
                   if (meta.templateVariables.namaTim && typeof meta.templateVariables.namaTim === "string") {
@@ -2144,7 +2148,8 @@ const EditTemplateLetterPage = () => {
         categoryId,
         subCategory,
         classificationId,
-        documentNumber: generatedDocNumber
+        documentNumber: generatedDocNumber,
+        useTilakaSign
       }).replace(/<\/script>/g, '<\\/script>');
 
       finalHtml = `
@@ -2316,7 +2321,8 @@ const EditTemplateLetterPage = () => {
         subCategory,
         classificationId,
         documentNumber: generatedDocNumber,
-        templateVariables
+        templateVariables,
+        useTilakaSign
       }).replace(/<\/script>/g, '<\\/script>');
 
       const replacedHtml = selectedTemplateObj.htmlContent.replace(
@@ -4248,6 +4254,9 @@ const EditTemplateLetterPage = () => {
                         </div>
                       )}
                     </div>
+
+                    {/* METODE TANDA TANGAN: TILAKA / QR DSN-MUI */}
+                    <TilakaSignToggle value={useTilakaSign} onChange={setUseTilakaSign} compact />
 
                     {/* 3. PENANDATANGAN */}
                     <div className="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3">

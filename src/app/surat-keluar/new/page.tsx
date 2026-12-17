@@ -39,6 +39,7 @@ import SimpleRichEditor from "@/components/SimpleRichEditor";
 import UniversalLetterEditorToolbar, { cleanPastedHtmlAndText } from "@/components/documents/UniversalLetterEditorToolbar";
 import UniversalSignaturesBlock from "@/components/documents/UniversalSignaturesBlock";
 import ClassificationManagerModal from "@/components/documents/ClassificationManagerModal";
+import TilakaSignToggle from "@/components/documents/TilakaSignToggle";
 import {
   renderPdfToImageUrls,
   generateAttachmentPagesHtml,
@@ -871,6 +872,8 @@ const CreateDocumentPage = () => {
   const [pemparafList, setPemparafList] = useState<{ userId: string }[]>([]);
   const [approverList, setApproverList] = useState<{ userId: string }[]>([]);
   const [penandatanganList, setPenandatanganList] = useState<{ userId: string }[]>([{ userId: "" }]);
+  // Saklar per surat: penandatangan memakai Tilaka E-Sign (disimpan di metadata surat)
+  const [useTilakaSign, setUseTilakaSign] = useState<boolean>(false);
 
   // Workflow Helper Handlers
   const handleAddPemparaf = () => setPemparafList(prev => [...prev, { userId: "" }]);
@@ -2190,7 +2193,8 @@ const CreateDocumentPage = () => {
         bodyHtml,
         categoryId,
         classificationId,
-        documentNumber: generatedDocNumber
+        documentNumber: generatedDocNumber,
+        useTilakaSign
       }).replace(/<\/script>/g, '<\\/script>');
 
       finalHtml = `
@@ -2359,7 +2363,8 @@ const CreateDocumentPage = () => {
         subCategory,
         classificationId,
         documentNumber: generatedDocNumber,
-        templateVariables
+        templateVariables,
+        useTilakaSign
       }).replace(/<\/script>/g, '<\\/script>');
 
       const replacedHtml = selectedTemplateObj.htmlContent.replace(
@@ -3015,6 +3020,9 @@ const CreateDocumentPage = () => {
                         </div>
                       )}
                     </div>
+
+                    {/* METODE TANDA TANGAN: TILAKA / QR DSN-MUI */}
+                    <TilakaSignToggle value={useTilakaSign} onChange={setUseTilakaSign} compact />
 
                     {/* 3. PENANDATANGAN */}
                     <div className="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3">
@@ -4635,6 +4643,9 @@ const CreateDocumentPage = () => {
                               </div>
                             )}
                           </div>
+
+                          {/* METODE TANDA TANGAN: TILAKA / QR DSN-MUI */}
+                          <TilakaSignToggle value={useTilakaSign} onChange={setUseTilakaSign} />
 
                           {/* 3. PENANDATANGAN */}
                           <div className="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3">
