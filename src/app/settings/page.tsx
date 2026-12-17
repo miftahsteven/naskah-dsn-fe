@@ -44,6 +44,69 @@ const SettingsPage = () => {
   const [configSuccess, setConfigSuccess] = useState<string>("");
   const [configError, setConfigError] = useState<string>("");
 
+  // ── Addon Tilaka E-Sign (global, hanya admin) ──
+  const isAdmin = !!user && ["SUPER_ADMIN", "ORG_ADMIN"].includes(user.role);
+  const [tilakaEnabled, setTilakaEnabled] = useState<boolean>(false);
+  const [tilakaUpdatedAt, setTilakaUpdatedAt] = useState<string>("");
+  const [tilakaUpdatedBy, setTilakaUpdatedBy] = useState<string>("");
+  const [tilakaLoading, setTilakaLoading] = useState<boolean>(true);
+  const [tilakaSaving, setTilakaSaving] = useState<boolean>(false);
+  const [tilakaMsg, setTilakaMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const fetchTilakaConfig = async () => {
+      try {
+        setTilakaLoading(true);
+        const res = await api.get("/tilaka/config");
+        const d = res.data?.data;
+        if (d) {
+          setTilakaEnabled(Boolean(d.enabled));
+          setTilakaUpdatedAt(d.updatedAt || "");
+          setTilakaUpdatedBy(d.updatedBy || "");
+        }
+      } catch (err: unknown) {
+        const e = err as { response?: { status?: number; data?: { message?: string } } };
+        setTilakaMsg({
+          type: "error",
+          text:
+            e.response?.status === 404
+              ? "Server belum mendukung addon Tilaka (backend perlu diperbarui ke versi 4.1.0)."
+              : e.response?.data?.message || "Gagal memuat pengaturan Tilaka.",
+        });
+      } finally {
+        setTilakaLoading(false);
+      }
+    };
+    fetchTilakaConfig();
+  }, [isAdmin]);
+
+  const toggleTilaka = async () => {
+    const next = !tilakaEnabled;
+    const ok = window.confirm(
+      next
+        ? "Aktifkan Tanda Tangan Elektronik Tilaka?\n\nSetelah aktif, setiap penandatangan wajib memiliki sertifikat Tilaka yang aktif dan melakukan otentikasi Tilaka saat menandatangani di aplikasi mobile."
+        : "Nonaktifkan Tanda Tangan Elektronik Tilaka?\n\nPenandatanganan akan kembali memakai QR Code internal DSN-MUI. Dokumen yang sudah ditandatangani dengan Tilaka tetap tersimpan."
+    );
+    if (!ok) return;
+    try {
+      setTilakaSaving(true);
+      setTilakaMsg(null);
+      const res = await api.put("/tilaka/config", { enabled: next });
+      const d = res.data?.data;
+      setTilakaEnabled(Boolean(d?.enabled));
+      setTilakaUpdatedAt(d?.updatedAt || "");
+      setTilakaUpdatedBy(d?.updatedBy || "");
+      setTilakaMsg({ type: "success", text: res.data?.message || "Pengaturan Tilaka disimpan." });
+      setTimeout(() => setTilakaMsg(null), 6000);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setTilakaMsg({ type: "error", text: e.response?.data?.message || "Gagal menyimpan pengaturan Tilaka." });
+    } finally {
+      setTilakaSaving(false);
+    }
+  };
+
   // ── Master Klasifikasi Dokumen ──
   const [classifications, setClassifications] = useState<any[]>([]);
   const [loadingClassifications, setLoadingClassifications] = useState<boolean>(true);
@@ -234,6 +297,104 @@ const SettingsPage = () => {
 
         {/* Right Column: Security & Preferences */}
         <div className="lg:col-span-2 space-y-8">
+           {/* ── ADDON TANDA TANGAN ELEKTRONIK TILAKA (HANYA ADMIN) ── */}
+           {isAdmin && (
+           <div className="bg-white dark:bg-slate-900 rounded-[24px] sm:rounded-[32px] border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
+              <div className="flex items-start gap-3.5">
+                 <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800 flex items-center justify-center text-primary shrink-0 mt-0.5">
+                    <ShieldCheck size={22} />
+                 </div>
+                 <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                       <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">Tanda Tangan Elektronik Tilaka (Addon)</h3>
+                       <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wider">
+                          Khusus Admin
+                       </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1 leading-relaxed">
+                       Gunakan sertifikat elektronik PSrE Tilaka untuk penandatanganan di aplikasi mobile. Jika dinonaktifkan
+                       (misalnya kuota Tilaka habis), penandatanganan otomatis kembali memakai QR Code internal DSN-MUI.
+                    </p>
+                 </div>
+              </div>
+
+              {tilakaMsg && (
+                <div
+                  className={cn(
+                    "p-4 rounded-xl text-xs font-bold border flex items-center gap-2",
+                    tilakaMsg.type === "success"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-red-50 text-red-600 border-red-100"
+                  )}
+                >
+                   {tilakaMsg.type === "success" ? <CheckCircle2 size={16} className="shrink-0" /> : <AlertCircle size={16} className="shrink-0" />}
+                   <span>{tilakaMsg.text}</span>
+                </div>
+              )}
+
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-4">
+                 <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                       <span className="text-sm font-bold text-slate-900 dark:text-white">Tilaka E-Sign</span>
+                       <span
+                         className={cn(
+                           "text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider",
+                           tilakaEnabled
+                             ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                             : "bg-slate-200 text-slate-600 border border-slate-300"
+                         )}
+                       >
+                          {tilakaLoading ? "MEMUAT..." : tilakaEnabled ? "AKTIF (ON)" : "NONAKTIF (OFF)"}
+                       </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed flex items-start gap-1.5">
+                       {tilakaEnabled ? (
+                         <>
+                           <ShieldCheck size={14} className="shrink-0 mt-0.5 text-primary" />
+                           <span>Penandatangan wajib memiliki sertifikat Tilaka aktif. QR Code Amanah tetap tampil di surat dan disegel dengan sertifikat elektronik Tilaka.</span>
+                         </>
+                       ) : (
+                         <>
+                           <QrCode size={14} className="shrink-0 mt-0.5 text-slate-400" />
+                           <span>Penandatanganan memakai QR Code internal DSN-MUI (tanpa Tilaka). Menu registrasi sertifikat Tilaka di aplikasi mobile ditutup.</span>
+                         </>
+                       )}
+                    </p>
+                    {tilakaUpdatedBy && (
+                      <p className="text-[10px] text-slate-400">
+                         Terakhir diubah oleh {tilakaUpdatedBy}
+                         {tilakaUpdatedAt ? ` · ${new Date(tilakaUpdatedAt).toLocaleString("id-ID")}` : ""}
+                      </p>
+                    )}
+                 </div>
+
+                 <button
+                    type="button"
+                    role="switch"
+                    aria-checked={tilakaEnabled}
+                    aria-label="Aktifkan atau nonaktifkan Tilaka E-Sign"
+                    disabled={tilakaLoading || tilakaSaving}
+                    onClick={toggleTilaka}
+                    className={cn(
+                      "relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed",
+                      tilakaEnabled ? "bg-primary" : "bg-slate-300 dark:bg-slate-700"
+                    )}
+                 >
+                    {tilakaSaving ? (
+                      <Loader2 size={14} className="absolute inset-0 m-auto animate-spin text-white" />
+                    ) : (
+                      <span
+                        className={cn(
+                          "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                          tilakaEnabled ? "translate-x-7" : "translate-x-0"
+                        )}
+                      />
+                    )}
+                 </button>
+              </div>
+           </div>
+           )}
+
            {/* ── PENGATURAN KHUSUS APLIKASI MOBILE AMANAH (GLOBAL 2FA CONFIG) ── */}
            <div className="bg-white dark:bg-slate-900 rounded-[24px] sm:rounded-[32px] border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-8 space-y-6">
               <div className="flex items-start justify-between gap-4">
