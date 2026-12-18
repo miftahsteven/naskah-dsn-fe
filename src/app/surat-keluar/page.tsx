@@ -594,8 +594,9 @@ const DocumentPreview = ({ fileUrl, title, docId, evidenceFiles }: { fileUrl: st
   </table>`;
 
           let processed = text;
-          const isLandscape = /landscape|\.certificate-sheet|\.cert-page|size:\s*A4\s*landscape/i.test(processed)
-            || (title && title.toLowerCase().includes('sertifikat'));
+          // Sertifikat landscape dikenali dari isi HTML-nya saja. Judul tidak dipakai: surat biasa
+          // berjudul "...e-Sertifikat..." sempat dianggap sertifikat sehingga pratinjaunya tak bisa di-scroll.
+          const isLandscape = /landscape|\.certificate-sheet|\.cert-page|size:\s*A4\s*landscape/i.test(processed);
 
           if (isLandscape) {
             if (certBgBase64) {
@@ -766,8 +767,8 @@ const DocumentPreview = ({ fileUrl, title, docId, evidenceFiles }: { fileUrl: st
       );
     }
 
-    const isLandscape = /landscape|\.certificate-sheet|\.cert-page|size:\s*A4\s*landscape/i.test(htmlContent || '')
-      || (title && title.toLowerCase().includes('sertifikat'));
+    // Dikenali dari isi HTML (lihat catatan di atas), bukan dari judul surat.
+    const isLandscape = /landscape|\.certificate-sheet|\.cert-page|size:\s*A4\s*landscape/i.test(htmlContent || '');
 
     if (isLandscape) {
       return (
@@ -2038,8 +2039,8 @@ const DocumentsPage = () => {
         </div>
       {/* Split Detail Modal */}
       {selectedDocId && sidebarDoc && (() => {
+        // Lebar modal untuk sertifikat landscape. Judul tidak dipakai (surat biasa bisa berjudul "e-Sertifikat").
         const isLandscapeDoc = sidebarDoc.category === 'Sertifikat Kesesuaian Syariah' 
-          || (sidebarDoc.title && sidebarDoc.title.toLowerCase().includes('sertifikat'))
           || (sidebarDoc.classification?.name && sidebarDoc.classification.name.toLowerCase().includes('sertifikat'));
         return (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-6 lg:p-8">
