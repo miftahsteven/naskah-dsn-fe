@@ -122,7 +122,7 @@ const StatTile = ({
 const MonthlyChart = ({ data }: { data: MonthlyRow[] }) => {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.kiri + d.kanan));
-  const nice = max <= 5 ? 5 : Math.ceil(max / 5) * 5;
+  const nice = max <= 4 ? 4 : Math.ceil(max / 4) * 4; // kelipatan 4 → tick bilangan bulat
   const ticks = [0, nice / 2, nice];
   const H = 180;
 
@@ -185,8 +185,17 @@ const MonthlyChart = ({ data }: { data: MonthlyRow[] }) => {
         </div>
       </div>
       <div className="flex ml-8 gap-1.5 sm:gap-3 mt-2">
-        {data.map((d) => (
-          <div key={d.month} className="flex-1 text-center text-[10px] text-slate-400 truncate">{fmtMonth(d.month)}</div>
+        {data.map((d, i) => (
+          // Layar sempit: hanya tiap bulan ketiga (berakhir di bulan terbaru) agar label tidak terpotong.
+          <div
+            key={d.month}
+            className={`flex-1 text-center text-[10px] text-slate-400 whitespace-nowrap ${
+              (data.length - 1 - i) % 3 === 0 ? "" : "invisible sm:visible"
+            }`}
+          >
+            <span className="sm:hidden">{MONTHS[Number(d.month.slice(5)) - 1]}</span>
+            <span className="hidden sm:inline">{fmtMonth(d.month)}</span>
+          </div>
         ))}
       </div>
     </div>
@@ -325,38 +334,38 @@ const EsignDashboardPage = () => {
       )}
 
       {/* Filter */}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500 min-w-0">
           Dari tanggal
-          <input type="date" className={inputCls} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
+          <input type="date" className={`${inputCls} w-full`} value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500">
+        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500 min-w-0">
           Sampai tanggal
-          <input type="date" className={inputCls} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
+          <input type="date" className={`${inputCls} w-full`} value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500">
+        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500 min-w-0">
           Status
-          <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+          <select className={`${inputCls} w-full`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="">Semua status</option>
             {(Object.keys(STATUS_META) as StatusGroup[]).map((k) => <option key={k} value={k}>{STATUS_META[k].label}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500">
+        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500 min-w-0">
           Slot
-          <select className={inputCls} value={slot} onChange={(e) => { setSlot(e.target.value); setPage(1); }}>
+          <select className={`${inputCls} w-full`} value={slot} onChange={(e) => { setSlot(e.target.value); setPage(1); }}>
             <option value="">Semua slot</option>
             {(Object.keys(SLOT_LABEL) as Slot[]).map((k) => <option key={k} value={k}>{SLOT_LABEL[k]}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500">
+        <label className="flex flex-col gap-1 text-[11px] font-bold text-slate-500 min-w-0">
           Model QR
-          <select className={inputCls} value={qrModel} onChange={(e) => { setQrModel(e.target.value); setPage(1); }}>
+          <select className={`${inputCls} w-full`} value={qrModel} onChange={(e) => { setQrModel(e.target.value); setPage(1); }}>
             <option value="">Semua model</option>
             <option value="DSNMUI">{MODEL_LABEL.DSNMUI}</option>
             <option value="TILAKA">{MODEL_LABEL.TILAKA}</option>
           </select>
         </label>
-        <div className="flex-1 min-w-[220px] relative">
+        <div className="col-span-2 sm:col-span-1 flex-1 sm:min-w-[220px] relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
           <input
             type="text"
