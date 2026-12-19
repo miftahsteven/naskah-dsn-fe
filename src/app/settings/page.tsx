@@ -47,6 +47,7 @@ const SettingsPage = () => {
   // ── Addon Tilaka E-Sign (global, hanya admin) ──
   const isAdmin = !!user && ["SUPER_ADMIN", "ORG_ADMIN"].includes(user.role);
   const [tilakaEnabled, setTilakaEnabled] = useState<boolean>(false);
+  const [tilakaQrModel, setTilakaQrModel] = useState<"DSNMUI" | "TILAKA">("DSNMUI");
   const [tilakaUpdatedAt, setTilakaUpdatedAt] = useState<string>("");
   const [tilakaUpdatedBy, setTilakaUpdatedBy] = useState<string>("");
   const [tilakaLoading, setTilakaLoading] = useState<boolean>(true);
@@ -62,6 +63,7 @@ const SettingsPage = () => {
         const d = res.data?.data;
         if (d) {
           setTilakaEnabled(Boolean(d.enabled));
+          setTilakaQrModel(d.qrModel === "TILAKA" ? "TILAKA" : "DSNMUI");
           setTilakaUpdatedAt(d.updatedAt || "");
           setTilakaUpdatedBy(d.updatedBy || "");
         }
@@ -102,6 +104,32 @@ const SettingsPage = () => {
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       setTilakaMsg({ type: "error", text: e.response?.data?.message || "Gagal menyimpan pengaturan Tilaka." });
+    } finally {
+      setTilakaSaving(false);
+    }
+  };
+
+  const changeTilakaQrModel = async (next: "DSNMUI" | "TILAKA") => {
+    if (next === tilakaQrModel) return;
+    const ok = window.confirm(
+      next === "TILAKA"
+        ? "Gunakan QR Code model TILAKA?\n\nTilaka menempelkan QR miliknya di slot QR penandatangan (posisi & ukuran sama dengan QR DSN-MUI). Penandatangan yang namanya tidak tercantum di slot surat tidak dapat menandatangani.\n\nSurat yang sudah mulai ditandatangani dengan Tilaka tetap memakai model sebelumnya."
+        : "Gunakan QR Code model DSN-MUI (default)?\n\nSurat tampil persis seperti sebelum Tilaka (QR DSN-MUI di antara jabatan dan nama pejabat). Tanda tangan elektronik Tilaka tetap tertanam di PDF tanpa gambar tambahan.\n\nSurat yang sudah mulai ditandatangani dengan Tilaka tetap memakai model sebelumnya."
+    );
+    if (!ok) return;
+    try {
+      setTilakaSaving(true);
+      setTilakaMsg(null);
+      const res = await api.put("/tilaka/config", { qrModel: next });
+      const d = res.data?.data;
+      setTilakaQrModel(d?.qrModel === "TILAKA" ? "TILAKA" : "DSNMUI");
+      setTilakaUpdatedAt(d?.updatedAt || "");
+      setTilakaUpdatedBy(d?.updatedBy || "");
+      setTilakaMsg({ type: "success", text: res.data?.message || "Model QR disimpan." });
+      setTimeout(() => setTilakaMsg(null), 6000);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setTilakaMsg({ type: "error", text: e.response?.data?.message || "Gagal menyimpan model QR." });
     } finally {
       setTilakaSaving(false);
     }
@@ -351,7 +379,7 @@ const SettingsPage = () => {
                        {tilakaEnabled ? (
                          <>
                            <ShieldCheck size={14} className="shrink-0 mt-0.5 text-primary" />
-                           <span>Penandatangan wajib memiliki sertifikat Tilaka aktif. QR Code Amanah tetap tampil di surat dan disegel dengan sertifikat elektronik Tilaka.</span>
+                           <span>Penandatangan wajib memiliki sertifikat Tilaka aktif. Surat disegel dengan sertifikat elektronik Tilaka; tampilan QR mengikuti model di bawah.</span>
                          </>
                        ) : (
                          <>
@@ -391,6 +419,60 @@ const SettingsPage = () => {
                       />
                     )}
                  </button>
+              </div>
+
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-3">
+                 <div className="space-y-1">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">Model QR Code pada Surat</span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                       Berlaku untuk penandatangan pada surat yang memakai Tilaka. Model dikunci per surat sejak tanda tangan Tilaka pertama.
+                    </p>
+                 </div>
+                 <div role="radiogroup" aria-label="Model QR Code" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {([
+                      {
+                        value: "DSNMUI" as const,
+                        title: "QR DSN-MUI (default)",
+                        desc: "Tampilan surat tetap seperti sekarang: QR DSN-MUI di antara jabatan dan nama pejabat. Tanda tangan Tilaka tertanam tanpa gambar (1 × 1).",
+                      },
+                      {
+                        value: "TILAKA" as const,
+                        title: "QR Tilaka",
+                        desc: "Tilaka menempelkan QR miliknya di slot QR penandatangan dengan posisi dan ukuran yang sama seperti QR DSN-MUI.",
+                      },
+                    ]).map((opt) => {
+                      const active = tilakaQrModel === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          disabled={tilakaLoading || tilakaSaving}
+                          onClick={() => changeTilakaQrModel(opt.value)}
+                          className={cn(
+                            "text-left p-3 rounded-xl border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+                            active
+                              ? "border-primary bg-primary/5"
+                              : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600"
+                          )}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0",
+                                active ? "border-primary" : "border-slate-300 dark:border-slate-600"
+                              )}
+                            >
+                              {active && <span className="h-2 w-2 rounded-full bg-primary" />}
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 dark:text-white">{opt.title}</span>
+                          </div>
+                          <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{opt.desc}</p>
+                        </button>
+                      );
+                    })}
+                 </div>
               </div>
            </div>
            )}
