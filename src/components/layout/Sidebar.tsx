@@ -36,6 +36,7 @@ import {
   Coins,
   Wallet,
   FolderOpen,
+  PenTool,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
@@ -146,6 +147,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const pathname = usePathname();
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
+  const isAdmin = !!user && ["SUPER_ADMIN", "ORG_ADMIN"].includes(user.role);
 
   const anyActive = (...hrefs: string[]) =>
     hrefs.some((h) => pathname === h || pathname.startsWith(h + "/"));
@@ -291,6 +293,17 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             <LeafItem href="/master-wilayah" icon={MapPin} label="Wilayah" active={anyActive("/master-wilayah")} onClick={onClose} indent />
             <LeafItem href="/users" icon={UserCog} label="Pengguna" active={anyActive("/users")} onClick={onClose} indent />
           </NavGroup>
+
+          {/* ── DASHBOARD E-SIGN (khusus Super Admin & Admin) ── */}
+          {isAdmin && (
+            <LeafItem
+              href="/dashboard-esign"
+              icon={PenTool}
+              label="Dashboard E-Sign"
+              active={anyActive("/dashboard-esign")}
+              onClick={onClose}
+            />
+          )}
 
           {/* ── PENGATURAN ─────────────────────── */}
 
