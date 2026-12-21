@@ -38,6 +38,8 @@ import { cn, getAssetUrl, isSignedByFinalSignatory, isSigningFlowComplete } from
 import Can from "@/components/auth/Can";
 import DocumentReader from "@/components/documents/DocumentReader";
 import SendInvitationModal from "@/components/documents/SendInvitationModal";
+import EmeteraiPanel from "@/components/documents/EmeteraiPanel";
+import { useAuthStore } from "@/stores/auth.store";
 import {
   loadEvidencePdfImages,
   generateAttachmentPagesHtml,
@@ -830,6 +832,8 @@ const DocumentsPage = () => {
 
   // Right Sidebar States
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const authUser = useAuthStore((state) => state.user);
+  const isSuperOrAdmin = Boolean(authUser && ['SUPER_ADMIN', 'ORG_ADMIN'].includes(authUser.role));
   const [sidebarDoc, setSidebarDoc] = useState<any>(null);
   const [fetchingSidebar, setFetchingSidebar] = useState(false);
   const [readerDoc, setReaderDoc] = useState<{ title: string, fileUrl: string, id?: string } | null>(null);
@@ -2256,6 +2260,13 @@ const DocumentsPage = () => {
                       <p className="text-xs text-slate-400 italic py-2">Belum ada alur workflow yang disubmit.</p>
                     )}
                   </div>
+
+                  {/* e-Meterai (tombol Bubuhi e-Meterai setelah pemeriksaan selesai) */}
+                  <EmeteraiPanel
+                    documentId={sidebarDoc.id}
+                    isAdmin={isSuperOrAdmin}
+                    onChanged={() => { fetchSidebarDetail(sidebarDoc.id); fetchData(); }}
+                  />
 
                   {/* Informasi Surat Details */}
                   <div className="space-y-3">
