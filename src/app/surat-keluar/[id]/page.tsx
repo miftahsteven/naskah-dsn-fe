@@ -30,6 +30,7 @@ import {
 import api, { getBaseUrl } from "@/lib/api";
 import { cn, isSignedByFinalSignatory, cleanJobTitle } from "@/lib/utils";
 import DocumentReader from "@/components/documents/DocumentReader";
+import EmeteraiPanel from "@/components/documents/EmeteraiPanel";
 import { useAuthStore } from "@/stores/auth.store";
 import Can from "@/components/auth/Can";
 import {
@@ -907,6 +908,11 @@ const DocumentDetailPage = () => {
             )}
           </div>
 
+
+          {/* e-Meterai (Invoice/Kwitansi ber-Tilaka) */}
+          {doc.documentType === 'OUTGOING' && (
+            <EmeteraiPanel documentId={doc.id} isAdmin={Boolean(isSuperOrAdmin)} onChanged={fetchDetail} />
+          )}
 
           {/* Creator Info */}
           <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-[24px] sm:rounded-[32px] border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">

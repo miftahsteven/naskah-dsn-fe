@@ -48,6 +48,7 @@ const SettingsPage = () => {
   const isAdmin = !!user && ["SUPER_ADMIN", "ORG_ADMIN"].includes(user.role);
   const [tilakaEnabled, setTilakaEnabled] = useState<boolean>(false);
   const [tilakaQrModel, setTilakaQrModel] = useState<"DSNMUI" | "TILAKA">("DSNMUI");
+  const [emeteraiEnabled, setEmeteraiEnabled] = useState<boolean>(false);
   const [tilakaUpdatedAt, setTilakaUpdatedAt] = useState<string>("");
   const [tilakaUpdatedBy, setTilakaUpdatedBy] = useState<string>("");
   const [tilakaLoading, setTilakaLoading] = useState<boolean>(true);
@@ -64,6 +65,7 @@ const SettingsPage = () => {
         if (d) {
           setTilakaEnabled(Boolean(d.enabled));
           setTilakaQrModel(d.qrModel === "TILAKA" ? "TILAKA" : "DSNMUI");
+          setEmeteraiEnabled(Boolean(d.emeteraiEnabled));
           setTilakaUpdatedAt(d.updatedAt || "");
           setTilakaUpdatedBy(d.updatedBy || "");
         }
@@ -104,6 +106,32 @@ const SettingsPage = () => {
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       setTilakaMsg({ type: "error", text: e.response?.data?.message || "Gagal menyimpan pengaturan Tilaka." });
+    } finally {
+      setTilakaSaving(false);
+    }
+  };
+
+  const toggleEmeterai = async () => {
+    const next = !emeteraiEnabled;
+    const ok = window.confirm(
+      next
+        ? "Aktifkan e-Meterai?\n\nSurat Invoice dan Kwitansi yang memakai tanda tangan Tilaka akan menunggu pembubuhan e-Meterai setelah pemparaf & approver menyetujui, sebelum diteruskan ke penandatangan. Setiap pembubuhan memakai kuota e-Meterai."
+        : "Nonaktifkan e-Meterai?\n\nSurat yang sedang menunggu e-Meterai akan langsung diteruskan ke penandatangan tanpa meterai. Surat yang sudah bermeterai tidak berubah."
+    );
+    if (!ok) return;
+    try {
+      setTilakaSaving(true);
+      setTilakaMsg(null);
+      const res = await api.put("/tilaka/config", { emeteraiEnabled: next });
+      const d = res.data?.data;
+      setEmeteraiEnabled(Boolean(d?.emeteraiEnabled));
+      setTilakaUpdatedAt(d?.updatedAt || "");
+      setTilakaUpdatedBy(d?.updatedBy || "");
+      setTilakaMsg({ type: "success", text: res.data?.message || "Pengaturan e-Meterai disimpan." });
+      setTimeout(() => setTilakaMsg(null), 6000);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setTilakaMsg({ type: "error", text: e.response?.data?.message || "Gagal menyimpan pengaturan e-Meterai." });
     } finally {
       setTilakaSaving(false);
     }
@@ -420,6 +448,38 @@ const SettingsPage = () => {
                     )}
                  </button>
               </div>
+
+              {/* e-Meterai hanya untuk surat ber-Tilaka, jadi hanya tampil saat tanda tangan Tilaka aktif. */}
+              {tilakaEnabled && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-start justify-between gap-4">
+                 <div className="space-y-1">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">e-Meterai</span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                       Untuk surat <b>Invoice / Tagihan</b> dan <b>Kwitansi</b> yang memakai tanda tangan Tilaka. Setelah pemparaf &amp; approver
+                       menyetujui, pembuat surat atau admin menekan <i>Bubuhi e-Meterai</i>; setelah berhasil, surat terkunci dan diteruskan ke penandatangan.
+                    </p>
+                 </div>
+                 <button
+                    type="button"
+                    role="switch"
+                    aria-checked={emeteraiEnabled}
+                    aria-label="Aktifkan atau nonaktifkan e-Meterai"
+                    disabled={tilakaLoading || tilakaSaving}
+                    onClick={toggleEmeterai}
+                    className={cn(
+                      "relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed",
+                      emeteraiEnabled ? "bg-primary" : "bg-slate-300 dark:bg-slate-700"
+                    )}
+                 >
+                    <span
+                      className={cn(
+                        "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                        emeteraiEnabled ? "translate-x-7" : "translate-x-0"
+                      )}
+                    />
+                 </button>
+              </div>
+              )}
 
               {/* Model QR hanya relevan saat addon aktif; saat nonaktif semua surat memakai QR DSN-MUI. */}
               {tilakaEnabled && (
