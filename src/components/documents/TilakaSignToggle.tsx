@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShieldCheck, QrCode, AlertCircle } from "lucide-react";
+import { ShieldCheck, QrCode } from "lucide-react";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,9 @@ export default function TilakaSignToggle({
   }, []);
 
   const effective = value && globalEnabled === true;
+
+  // Addon Tilaka nonaktif (atau belum termuat): pilihan disembunyikan, semua surat memakai QR DSN-MUI.
+  if (globalEnabled !== true) return null;
 
   return (
     <div
@@ -84,15 +87,6 @@ export default function TilakaSignToggle({
         </button>
       </div>
 
-      {value && globalEnabled === false && (
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold leading-relaxed">
-          <AlertCircle size={13} className="shrink-0 mt-0.5" />
-          <span>
-            Tilaka E-Sign sedang dinonaktifkan oleh admin (Pengaturan). Selama nonaktif, surat ini tetap ditandatangani
-            dengan QR Code DSN-MUI.
-          </span>
-        </div>
-      )}
       {effective && (
         <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
           Pastikan setiap penandatangan sudah memiliki sertifikat Tilaka aktif (Profil Saya di aplikasi mobile).

@@ -421,6 +421,8 @@ const SettingsPage = () => {
                  </button>
               </div>
 
+              {/* Model QR hanya relevan saat addon aktif; saat nonaktif semua surat memakai QR DSN-MUI. */}
+              {tilakaEnabled && (
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-3">
                  <div className="space-y-1">
                     <span className="text-sm font-bold text-slate-900 dark:text-white">Model QR Code pada Surat</span>
@@ -474,6 +476,7 @@ const SettingsPage = () => {
                     })}
                  </div>
               </div>
+              )}
            </div>
            )}
 
