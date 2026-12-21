@@ -1108,11 +1108,13 @@ const CreateDocumentPage = () => {
   }, [selectedTemplate]);
 
   // When selectedTemplate changes, reset template variables to the new template defaults
+  // Dicatat setelah default diterapkan: bila data template belum termuat saat berganti template,
+  // reset tetap dijalankan begitu termuat (sebelumnya nilai template lama, mis. "Wakil Ketua,", terbawa).
   const prevTemplateRef = useRef(selectedTemplate);
   useEffect(() => {
-    if (prevTemplateRef.current !== selectedTemplate) {
+    if (prevTemplateRef.current !== selectedTemplate && selectedTemplateObj?.code === selectedTemplate) {
       prevTemplateRef.current = selectedTemplate;
-      if (selectedTemplateObj && Array.isArray(selectedTemplateObj.variables)) {
+      if (Array.isArray(selectedTemplateObj.variables)) {
         setTemplateVariables((prev) => {
           const updated: Record<string, string> = { ...prev };
           for (const v of selectedTemplateObj.variables) {
@@ -1620,16 +1622,16 @@ const CreateDocumentPage = () => {
         setVar("paragrafPenutup", "Demikian informasi ini kami sampaikan. Atas perhatian Bapak/Ibu, kami ucapkan terima kasih.");
       }
     } else if (selectedTemplate === "B-0771-INVOICE") {
-      if (!newVars.jabatanKetua || newVars.jabatanKetua.trim() === "") {
-        setVar("jabatanKetua", "Ketua");
+      if (!newVars.jabatanKetua || newVars.jabatanKetua.trim() === "" || /^wakil\s+ketua,?$/i.test(newVars.jabatanKetua.trim())) {
+        setVar("jabatanKetua", "Ketua,");
       }
       if (!newVars.namaKetua || newVars.namaKetua.trim() === "") {
         setVar("namaKetua", "K.H. M. CHOLIL NAFIS, LC., PH.D.");
       }
-      if (!newVars.jabatanSekretaris || newVars.jabatanSekretaris.trim() === "") {
-        setVar("jabatanSekretaris", "Sekretaris");
+      if (!newVars.jabatanSekretaris || newVars.jabatanSekretaris.trim() === "" || /^wakil\s+sekretaris,?$/i.test(newVars.jabatanSekretaris.trim())) {
+        setVar("jabatanSekretaris", "Sekretaris,");
       }
-      if (!newVars.namaSekretaris || newVars.namaSekretaris.trim() === "") {
+      if (!newVars.namaSekretaris || newVars.namaSekretaris.trim() === "" || /anwar\s+abbas/i.test(newVars.namaSekretaris)) {
         setVar("namaSekretaris", "DR. H. AMIRSYAH TAMBUNAN, M.A.");
       }
       if (!newVars.tujuanSurat || newVars.tujuanSurat.trim() === "") {
@@ -1649,6 +1651,9 @@ const CreateDocumentPage = () => {
       }
       if (!newVars.tembusanInvoice || newVars.tembusanInvoice.trim() === "") {
         setVar("tembusanInvoice", "Kepada Yth. Direktur Pembiayaan Syariah, Direktorat Jenderal Pengelolaan Pembiayaan dan Risiko, Kementerian Keuangan RI");
+      }
+      if (!newVars.jabatanPenandatanganInvoice || newVars.jabatanPenandatanganInvoice.trim() === "") {
+        setVar("jabatanPenandatanganInvoice", "Ketua,");
       }
       if (!newVars.namaPenandatanganInvoice || newVars.namaPenandatanganInvoice.trim() === "") {
         setVar("namaPenandatanganInvoice", "K.H. M. CHOLIL NAFIS, LC., PH.D.");
@@ -1705,16 +1710,16 @@ const CreateDocumentPage = () => {
         setVar("rincianPembayaran", DEFAULT_RINCIAN_PEMBAYARAN_INVOICE);
       }
     } else if (selectedTemplate === "U-0731-TAGIHAN-IURAN") {
-      if (!newVars.jabatanKetua || newVars.jabatanKetua.trim() === "") {
-        setVar("jabatanKetua", "Ketua");
+      if (!newVars.jabatanKetua || newVars.jabatanKetua.trim() === "" || /^wakil\s+ketua,?$/i.test(newVars.jabatanKetua.trim())) {
+        setVar("jabatanKetua", "Ketua,");
       }
       if (!newVars.namaKetua || newVars.namaKetua.trim() === "") {
         setVar("namaKetua", "K.H. M. CHOLIL NAFIS, LC., PH.D.");
       }
-      if (!newVars.jabatanSekretaris || newVars.jabatanSekretaris.trim() === "") {
+      if (!newVars.jabatanSekretaris || newVars.jabatanSekretaris.trim() === "" || /^wakil\s+sekretaris,?$/i.test(newVars.jabatanSekretaris.trim())) {
         setVar("jabatanSekretaris", "Sekretaris,");
       }
-      if (!newVars.namaSekretaris || newVars.namaSekretaris.trim() === "") {
+      if (!newVars.namaSekretaris || newVars.namaSekretaris.trim() === "" || /anwar\s+abbas/i.test(newVars.namaSekretaris)) {
         setVar("namaSekretaris", "DR. H. AMIRSYAH TAMBUNAN, M.A.");
       }
       if (!newVars.tujuanSurat || newVars.tujuanSurat.trim() === "") {
