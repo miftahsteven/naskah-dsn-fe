@@ -29,6 +29,7 @@ import {
   Upload
 } from "lucide-react";
 
+import { withEmeteraiSlotFor } from "@/lib/emeterai-preview";
 import api from "@/lib/api";
 import { cn, getAssetUrl, isSignedByFinalSignatory, cleanJobTitle, formatSignerTitle, buildSignaturesHtml, DocumentSignerItem } from "@/lib/utils";
 import SimpleRichEditor from "@/components/SimpleRichEditor";
@@ -3194,7 +3195,7 @@ const EditTemplateLetterPage = () => {
 
                         return (
                           <iframe
-                            srcDoc={renderDocHtml()}
+                            srcDoc={withEmeteraiSlotFor(renderDocHtml(), useTilakaSign)}
                             className={cn(
                               "border-0 rounded-2xl bg-transparent transition-all",
                               isCert

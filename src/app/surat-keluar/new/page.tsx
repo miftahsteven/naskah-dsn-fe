@@ -33,6 +33,7 @@ import {
   Building2,
   Printer
 } from "lucide-react";
+import { withEmeteraiSlotFor } from "@/lib/emeterai-preview";
 import api from "@/lib/api";
 import { cn, getAssetUrl, cleanJobTitle, formatSignerTitle, buildSignaturesHtml, DocumentSignerItem } from "@/lib/utils";
 import SimpleRichEditor from "@/components/SimpleRichEditor";
@@ -3632,7 +3633,7 @@ const CreateDocumentPage = () => {
 
                           return (
                             <iframe
-                              srcDoc={renderDocHtml()}
+                              srcDoc={withEmeteraiSlotFor(renderDocHtml(), useTilakaSign)}
                               className={cn(
                                 "border-0 rounded-2xl bg-transparent transition-all",
                                 isCert
