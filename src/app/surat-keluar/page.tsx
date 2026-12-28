@@ -40,6 +40,7 @@ import DocumentReader from "@/components/documents/DocumentReader";
 import SendInvitationModal from "@/components/documents/SendInvitationModal";
 import EmeteraiPanel from "@/components/documents/EmeteraiPanel";
 import { useAuthStore } from "@/stores/auth.store";
+import { downloadOfficialPdf, OFFICIAL_PDF_ERROR } from "@/lib/official-pdf";
 import {
   loadEvidencePdfImages,
   generateAttachmentPagesHtml,
@@ -967,6 +968,14 @@ const DocumentsPage = () => {
     const isTemplate = latestVersion.fileName?.toLowerCase().endsWith('.html') || latestVersion.mimeType === 'text/html';
     const hasEvidence = doc.evidenceFiles && doc.evidenceFiles.length > 0;
     const defaultName = doc.documentNumber ? `${doc.documentNumber}.pdf` : latestVersion.fileName;
+
+    try {
+      if (await downloadOfficialPdf(doc.id, doc.documentNumber || doc.title || defaultName)) return;
+    } catch (err) {
+      console.error('Gagal mengunduh PDF resmi:', err);
+      alert(OFFICIAL_PDF_ERROR);
+      return;
+    }
 
     if (isTemplate || hasEvidence) {
       await downloadDocumentAsPdf(doc.id, defaultName, doc.evidenceFiles);

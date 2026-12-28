@@ -27,6 +27,7 @@ interface EmeteraiState {
   defaultNamaDoc: string | null;
   defaultNamaDocLabel: string | null;
   canManage: boolean;
+  officialPdfReady?: boolean;
   stamp: {
     requestId: string;
     status: string;
@@ -257,7 +258,10 @@ export default function EmeteraiPanel({
               <b>Bermeterai.</b> {state.stamp.namaDocLabel || `Kode ${state.stamp.namaDoc}`} · tanggal dokumen {state.stamp.tglDoc}
             </p>
             <p className="flex items-center gap-1 text-[11px] text-emerald-700">
-              <Lock size={11} /> Isi surat terkunci. Unduhan surat memakai PDF bermeterai.
+              <Lock size={11} /> Isi surat terkunci.{" "}
+              {state.officialPdfReady
+                ? "Unduhan surat memakai PDF bermeterai."
+                : "PDF resmi bermeterai dapat diunduh setelah semua penandatangan selesai."}
             </p>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { X, ExternalLink, Download, FileText, Loader2, Printer, ZoomIn, ZoomOut,
 import api, { getBaseUrl } from "@/lib/api";
 import { getAssetUrl, getBasePath, cleanJobTitle } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth.store";
+import { downloadOfficialPdf, OFFICIAL_PDF_ERROR } from "@/lib/official-pdf";
 import {
   loadEvidencePdfImages,
   generateAttachmentPagesHtml,
@@ -186,6 +187,19 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
   const htmlPreviewUrl = isHtml ? appendQueryParam(fullUrlWithToken, 'preview', 'html') : fullUrlWithToken;
 
   const handleDownload = async (downloadUrl: string, filename: string) => {
+    // PDF resmi Tilaka hanya untuk versi surat terbaru; server mencocokkan berkas yang sedang dibuka.
+    const opened = safeFileUrl.match(/\/api\/documents\/([^/?#]+)(?:\/versions\/([^/?#]+))?(?:\/download)?(?:[?#].*)?$/);
+    const officialDocId = opened?.[1] || docId;
+    if (officialDocId) {
+      try {
+        if (await downloadOfficialPdf(officialDocId, filename, opened ? { versionId: opened[2] } : { fileUrl: safeFileUrl })) return;
+      } catch (err) {
+        console.error('Gagal mengunduh PDF resmi:', err);
+        alert(OFFICIAL_PDF_ERROR);
+        return;
+      }
+    }
+
     if (isHtml) {
       // Revert download process to enter print preview mode first so user can adjust page margins, scale, etc. before printing or saving as PDF
       const contentToPrint = htmlContentWithSignatures || htmlContent;

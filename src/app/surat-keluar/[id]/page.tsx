@@ -32,6 +32,7 @@ import { cn, isSignedByFinalSignatory, cleanJobTitle } from "@/lib/utils";
 import DocumentReader from "@/components/documents/DocumentReader";
 import EmeteraiPanel from "@/components/documents/EmeteraiPanel";
 import { useAuthStore } from "@/stores/auth.store";
+import { downloadOfficialPdf, OFFICIAL_PDF_ERROR } from "@/lib/official-pdf";
 import Can from "@/components/auth/Can";
 import {
   openPrintWindow,
@@ -537,9 +538,16 @@ const DocumentDetailPage = () => {
     }
   };
 
-  const handleDownloadLatest = () => {
+  const handleDownloadLatest = async () => {
     if (!doc || !doc.versions || doc.versions.length === 0) return;
     const latestVersion = doc.versions[0];
+    try {
+      if (await downloadOfficialPdf(doc.id, doc.documentNumber || doc.title)) return;
+    } catch (err) {
+      console.error('Gagal mengunduh PDF resmi:', err);
+      alert(OFFICIAL_PDF_ERROR);
+      return;
+    }
     const isTemplate = latestVersion.fileName?.toLowerCase().endsWith('.html') || latestVersion.mimeType === 'text/html';
     if (isTemplate || (doc.evidenceFiles && doc.evidenceFiles.length > 0)) {
       handlePrintDocument(doc.id, doc.documentNumber || doc.title);
