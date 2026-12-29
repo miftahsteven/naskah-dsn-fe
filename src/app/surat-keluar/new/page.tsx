@@ -39,6 +39,12 @@ import { cn, getAssetUrl, cleanJobTitle, formatSignerTitle, buildSignaturesHtml,
 import SimpleRichEditor from "@/components/SimpleRichEditor";
 import UniversalLetterEditorToolbar, { cleanPastedHtmlAndText } from "@/components/documents/UniversalLetterEditorToolbar";
 import UniversalSignaturesBlock from "@/components/documents/UniversalSignaturesBlock";
+import {
+  isUniversalTemplate,
+  keepParagraphIndentAfterList,
+  UNIVERSAL_LIST_CLASS,
+  UNIVERSAL_LIST_CSS,
+} from "@/lib/universal-letter";
 import ClassificationManagerModal from "@/components/documents/ClassificationManagerModal";
 import TilakaSignToggle from "@/components/documents/TilakaSignToggle";
 import {
@@ -2282,7 +2288,7 @@ const CreateDocumentPage = () => {
             .letter-body-custom td, .letter-body-custom th {
               border: 1px solid #cbd5e1;
               padding: 4px 8px;
-            }
+            }${isUniversalTemplate(selectedTemplate) ? UNIVERSAL_LIST_CSS : ""}
             table {
               border-collapse: collapse;
             }
@@ -2334,7 +2340,7 @@ const CreateDocumentPage = () => {
                 </div>
 
                 <!-- ISI SURAT KUSTOM 100% -->
-                <div class="letter-body-custom" style="font-size: 10.5pt; line-height: 1.35; color: #111827; min-height: 200px;">
+                <div class="letter-body-custom${isUniversalTemplate(selectedTemplate) ? ` ${UNIVERSAL_LIST_CLASS}` : ""}" style="font-size: 10.5pt; line-height: 1.35; color: #111827; min-height: 200px;">
                   ${bodyHtml}
                 </div>
 
@@ -2622,8 +2628,8 @@ const CreateDocumentPage = () => {
                 <div style="margin-left: 20px; font-weight: bold;">${tempatTujuan || 'Tempat'}</div>
               </div>
 
-              <!-- ISI SURAT -->
-              <div class="letter-body-custom" style="font-size: 10.5pt; line-height: 1.35; color: #111827; min-height: 200px; text-align: justify;">
+              <!-- ISI SURAT -->${isUniversalTemplate(selectedTemplate) ? `<style>${UNIVERSAL_LIST_CSS}</style>` : ""}
+              <div class="letter-body-custom${isUniversalTemplate(selectedTemplate) ? ` ${UNIVERSAL_LIST_CLASS}` : ""}" style="font-size: 10.5pt; line-height: 1.35; color: #111827; min-height: 200px; text-align: justify;">
                 ${bodyHtml}
               </div>
 
@@ -3166,6 +3172,7 @@ const CreateDocumentPage = () => {
                       <>
                         {/* Editor Formatting Controls with Universal WYSIWYG Toolbar */}
                         <div className="sticky top-20 z-20 mb-4 shadow-sm">
+                          {isUniversalTemplate(selectedTemplate) && <style>{UNIVERSAL_LIST_CSS}</style>}
                           <UniversalLetterEditorToolbar
                             editorRef={editorRef}
                             onContentChange={() => {
@@ -3278,6 +3285,9 @@ const CreateDocumentPage = () => {
                                     document.execCommand("insertHTML", false, sanitized);
                                   }}
                                   onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey && isUniversalTemplate(selectedTemplate)) {
+                                      keepParagraphIndentAfterList(editorRef.current);
+                                    }
                                     if (e.key === "Tab") {
                                       e.preventDefault();
                                       if (e.shiftKey) {
@@ -3287,7 +3297,7 @@ const CreateDocumentPage = () => {
                                       }
                                     }
                                   }}
-                                  className="universal-letter-editor-content outline-none min-h-[350px] border border-dashed border-slate-200 hover:border-primary/40 focus:border-primary/60 py-2 focus:ring-1 focus:ring-primary/20 rounded-xl px-3 transition-all"
+                                  className={cn(isUniversalTemplate(selectedTemplate) && UNIVERSAL_LIST_CLASS, "universal-letter-editor-content outline-none min-h-[350px] border border-dashed border-slate-200 hover:border-primary/40 focus:border-primary/60 py-2 focus:ring-1 focus:ring-primary/20 rounded-xl px-3 transition-all")}
                                   style={{
                                     fontSize: "10.5pt",
                                     fontFamily: "Arial, sans-serif",
