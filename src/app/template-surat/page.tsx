@@ -28,6 +28,7 @@ import {
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import SimpleRichEditor from "@/components/SimpleRichEditor";
+import { resolveCertBlanko } from "@/lib/cert-ks";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface TemplateVariable {
@@ -483,7 +484,7 @@ function PreviewModal({
   );
   const [showForm, setShowForm] = useState(true);
 
-  const compiledHtml = template.htmlContent.replace(
+  const compiledHtml = resolveCertBlanko(template.htmlContent).replace(
     /\{\{(\w+)\}\}/g,
     (_, key) => values[key] || `<span style="background:#fef3c7;padding:0 2px;">{{${key}}}</span>`
   );

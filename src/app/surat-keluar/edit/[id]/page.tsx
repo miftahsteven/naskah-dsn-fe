@@ -32,6 +32,9 @@ import {
 import { withEmeteraiSlotFor } from "@/lib/emeterai-preview";
 import api from "@/lib/api";
 import { cn, getAssetUrl, isSignedByFinalSignatory, cleanJobTitle, formatSignerTitle, buildSignaturesHtml, DocumentSignerItem } from "@/lib/utils";
+import { certMasaBerlaku, resolveCertBlanko } from "@/lib/cert-ks";
+import { toHijriah, repairHijriah } from "@/lib/hijriah";
+import HijriahHint from "@/components/documents/HijriahHint";
 import SimpleRichEditor from "@/components/SimpleRichEditor";
 import UniversalLetterEditorToolbar, { cleanPastedHtmlAndText } from "@/components/documents/UniversalLetterEditorToolbar";
 import UniversalSignaturesBlock from "@/components/documents/UniversalSignaturesBlock";
@@ -480,59 +483,6 @@ di <strong>Bank Syariah Indonesia</strong><br>
 Kantor Cabang Thamrin<br>
 Jl. M.H. Thamrin No.5 – Jakarta Pusat`;
 
-// Gregorian to Hijriah date approximation
-function getEstimatedHijriah(gregorianDateString: string): string {
-  if (!gregorianDateString) return "";
-  const date = new Date(gregorianDateString);
-  if (isNaN(date.getTime())) return "";
-
-  let m = date.getMonth() + 1;
-  let d = date.getDate();
-  let y = date.getFullYear();
-  if (m < 3) {
-    y -= 1;
-    m += 12;
-  }
-  let a = Math.floor(y / 100);
-  let b = Math.floor(a / 4);
-  let c = 2 - a + b;
-  let e = Math.floor(365.25 * (y + 4716));
-  let f = Math.floor(30.6001 * (m + 1));
-  let jd = c + d + e + f - 1524.5;
-
-  let epoch = 1948439.5;
-  let diff = jd - epoch;
-  let cyc = Math.floor(diff / 10631);
-  diff = diff % 10631;
-  let yoffset = Math.floor((diff * 30 + 11) / 10631);
-  let hy = cyc * 30 + yoffset + 1;
-  let dayoffset = Math.floor(diff - Math.floor((yoffset * 10631 + 14) / 30) + 354);
-  
-  let months = [
-    "Muharram", "Safar", "Rabi'ul Awwal", "Rabi'ul Akhir", 
-    "Jumadil Awwal", "Jumadil Akhir", "Rajab", "Sya'ban", 
-    "Ramadhan", "Syawwal", "Dzulqa'dah", "Dzulhijjah"
-  ];
-  let hm = 0;
-  let hd = 0;
-  let sum = 0;
-  
-  for (let i = 0; i < 12; i++) {
-    let isLeap = ((hy * 11 + 14) % 30) < 11;
-    let length = (i % 2 === 0) ? 30 : 29;
-    if (i === 11 && isLeap) length = 30;
-    
-    if (dayoffset < sum + length) {
-      hm = i;
-      hd = Math.floor(dayoffset - sum + 1);
-      break;
-    }
-    sum += length;
-  }
-
-  return `${hd} ${months[hm]} ${hy} H`;
-}
-
 const getDefaultTemplateBody = (id: string): string => {
   switch (id) {
     case "SK-UNIVERSAL":
@@ -820,7 +770,7 @@ const EditTemplateLetterPage = () => {
   });
   const [tanggalHijriah, setTanggalHijriah] = useState(() => {
     const today = new Date();
-    return getEstimatedHijriah(today.toISOString().split("T")[0]);
+    return toHijriah(today.toISOString().split("T")[0]);
   });
   const [perihal, setPerihal] = useState("");
   const [tujuanSurat, setTujuanSurat] = useState("Pimpinan / Anggota Organisasi");
@@ -1081,7 +1031,7 @@ const EditTemplateLetterPage = () => {
                 if (meta.selectedTemplate) setSelectedTemplate(meta.selectedTemplate);
                 if (meta.tempatDibuat) setTempatDibuat(meta.tempatDibuat);
                 if (meta.tanggalMasehi) setTanggalMasehi(meta.tanggalMasehi);
-                if (meta.tanggalHijriah) setTanggalHijriah(meta.tanggalHijriah);
+                if (meta.tanggalHijriah) setTanggalHijriah(repairHijriah(meta.tanggalHijriah, meta.tanggalMasehi || ""));
                 if (meta.lampiran !== undefined) setLampiran(meta.lampiran);
                 if (meta.catatan !== undefined) setCatatan(meta.catatan);
                 if (meta.bodyHtml) setInitialBodyHtml(meta.bodyHtml);
@@ -1966,7 +1916,15 @@ const EditTemplateLetterPage = () => {
   // Date Change Handler
   const handleDateChange = (val: string) => {
     setTanggalMasehi(val);
-    setTanggalHijriah(getEstimatedHijriah(val));
+    setTanggalHijriah((prev) => toHijriah(val, prev));
+    if (isCert) {
+      // Masa berlaku ikut tanggal terbit selama belum diubah manual oleh Admin.
+      setTemplateVariables((prev) =>
+        !prev.masaBerlaku || prev.masaBerlaku === certMasaBerlaku(tanggalMasehi)
+          ? { ...prev, masaBerlaku: certMasaBerlaku(val) }
+          : prev
+      );
+    }
   };
 
   // Rich editor actions
@@ -2614,7 +2572,10 @@ const EditTemplateLetterPage = () => {
     } else {
       if (!selectedTemplateObj) return;
       if (isCert) {
-        html = selectedTemplateObj.htmlContent || "";
+        html = resolveCertBlanko(selectedTemplateObj.htmlContent || "").replace(
+          /\{\{(\w+)\}\}/g,
+          (_: string, key: string) => templateVariables[key] || ""
+        );
       } else if (isKwitansi) {
         let kwHtml = selectedTemplateObj.htmlContent || "";
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -3023,7 +2984,7 @@ const EditTemplateLetterPage = () => {
                           }
 
                           if (isCert) {
-                            let certHtml = selectedTemplateObj.htmlContent || "";
+                            let certHtml = resolveCertBlanko(selectedTemplateObj.htmlContent || "");
                             const origin = typeof window !== 'undefined' ? window.location.origin : '';
                             const bgUrl = certBgBase64 || (origin + getAssetUrl('/images/cert-ks-rs-bg.jpg'));
                             const bisUrl = bismillahCertBase64 || (origin + getAssetUrl('/images/bismillah-cert.png'));
@@ -3636,6 +3597,7 @@ const EditTemplateLetterPage = () => {
                           clearFieldError("tanggalHijriah");
                         }}
                       />
+                      <HijriahHint value={tanggalHijriah} isoDate={tanggalMasehi} onUse={setTanggalHijriah} />
                       {formErrors.tanggalHijriah && (
                         <p className="text-[10px] text-red-500 font-semibold ml-1 flex items-center gap-1 mt-1">
                           <AlertCircle size={10} />

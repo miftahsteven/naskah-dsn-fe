@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import api, { getBaseUrl } from "@/lib/api";
 import { cn, getAssetUrl, isSignedByFinalSignatory, isSigningFlowComplete } from "@/lib/utils";
+import { resolveCertBlanko } from "@/lib/cert-ks";
 import Can from "@/components/auth/Can";
 import DocumentReader from "@/components/documents/DocumentReader";
 import SendInvitationModal from "@/components/documents/SendInvitationModal";
@@ -602,6 +603,7 @@ const DocumentPreview = ({ fileUrl, title, docId, evidenceFiles }: { fileUrl: st
           const isLandscape = /landscape|\.certificate-sheet|\.cert-page|size:\s*A4\s*landscape/i.test(processed);
 
           if (isLandscape) {
+            processed = resolveCertBlanko(processed);
             if (certBgBase64) {
               processed = processed
                 .replace(/(\\?\${CERT_KS_RS_BG}|\${CERT_KS_RS_BG})/g, certBgBase64)

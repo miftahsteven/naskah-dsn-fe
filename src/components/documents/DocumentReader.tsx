@@ -4,6 +4,7 @@ import React from "react";
 import { X, ExternalLink, Download, FileText, Loader2, Printer, ZoomIn, ZoomOut, RotateCw } from "lucide-react";
 import api, { getBaseUrl } from "@/lib/api";
 import { getAssetUrl, getBasePath, cleanJobTitle } from "@/lib/utils";
+import { resolveCertBlanko } from "@/lib/cert-ks";
 import { useAuthStore } from "@/stores/auth.store";
 import { downloadOfficialPdf, OFFICIAL_PDF_ERROR } from "@/lib/official-pdf";
 import {
@@ -1037,6 +1038,7 @@ const DocumentReader: React.FC<DocumentReaderProps> = ({ title, fileUrl, docId, 
 
           const isCert = processed.includes('certificate-sheet') || processed.includes('cert-page') || /size:\s*A4\s*landscape/i.test(processed);
           if (isCert) {
+            processed = resolveCertBlanko(processed);
             if (certBgBase64) {
               processed = processed
                 .replace(/(\\?\${CERT_KS_RS_BG}|\${CERT_KS_RS_BG})/g, certBgBase64)
